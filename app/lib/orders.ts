@@ -223,7 +223,7 @@ function formatRestaurantLocal(date: Date) {
 }
 
 export function validateRequestedTime(value: unknown, schedule: RestaurantSchedule = defaultRestaurantSchedule) {
-  const requested = cleanText(value, "Requested time", 16);
+  const requested = typeof value === "string" ? value.trim() : "";
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(requested)) {
     throw new CheckoutValidationError("Choose a valid requested date and time.");
   }
@@ -231,7 +231,7 @@ export function validateRequestedTime(value: unknown, schedule: RestaurantSchedu
     throw new CheckoutValidationError(`${scheduleNotice(schedule, requested.slice(0, 10))} Please choose another collection or delivery time.`);
   }
   const now = new Date();
-  if (requested < formatRestaurantLocal(new Date(now.getTime() - 5 * 60_000))) {
+  if (requested <= formatRestaurantLocal(now)) {
     throw new CheckoutValidationError("Requested time must be in the future.");
   }
   if (requested > formatRestaurantLocal(new Date(now.getTime() + 90 * 24 * 60 * 60_000))) {
@@ -272,7 +272,7 @@ export async function validateCheckout(input: unknown, schedule: RestaurantSched
     const candidate = entry as Record<string, unknown>;
     const id = cleanText(candidate.id, "Dish", 100);
     const quantity = Number(candidate.quantity);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) throw new CheckoutValidationError("Dish quantities must be between 1 and 20.");
+    if (typeof candidate.quantity === "boolean" || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) throw new CheckoutValidationError("Dish quantities must be between 1 and 20.");
     const existing = combined.get(id);
     const nextQuantity = (existing?.quantity ?? 0) + quantity;
     if (nextQuantity > 20) throw new CheckoutValidationError("A dish quantity cannot exceed 20.");

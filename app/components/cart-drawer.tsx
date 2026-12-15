@@ -35,7 +35,7 @@ export function CartDrawer() {
                   <div className="quantityControl" aria-label={`Quantity for ${line.menuItem.name}`}>
                     <button type="button" onClick={() => setQuantity(line.id, line.quantity - 1)} aria-label="Decrease quantity">−</button>
                     <span>{line.quantity}</span>
-                    <button type="button" onClick={() => setQuantity(line.id, line.quantity + 1)} aria-label="Increase quantity">+</button>
+                    <button type="button" disabled={line.quantity >= 20 || itemCount >= 100} onClick={() => setQuantity(line.id, line.quantity + 1)} aria-label={`Increase quantity for ${line.menuItem.name}`}>+</button>
                     <button className="removeLine" type="button" onClick={() => removeItem(line.id)}>Remove</button>
                   </div>
                   <label>Dish note<textarea value={line.note ?? ""} onChange={(event) => setNote(line.id, event.target.value)} maxLength={240} placeholder="No onion, extra mild…" /></label>

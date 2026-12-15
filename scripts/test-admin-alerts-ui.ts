@@ -25,7 +25,7 @@ async function main() {
   await db.query("insert into auth.users(id,email) values($1,'fixture@example.com')", [userId]);
   await db.query("update admin_profiles set role='owner',is_active=true,display_name='Local test owner' where user_id=$1", [userId]);
   const allowedTables = new Set(["orders", "admin_profiles", "restaurant_schedule", "restaurant_booking_settings", "service_availability", "hall_enquiries", "table_reservations", "career_opportunities"]);
-  const allowedRpcs = new Set(["record_admin_login", "record_admin_logout", "pending_admin_alerts", "acknowledge_admin_alert", "remove_admin_push_subscriptions", "admin_alerts_health"]);
+  const allowedRpcs = new Set(["record_admin_login", "record_admin_logout", "pending_admin_alerts", "acknowledge_admin_alert", "remove_admin_push_subscriptions", "admin_alerts_health", "admin_update_restaurant_schedule", "create_table_reservation", "admin_create_table_reservation", "admin_update_table_reservation", "admin_delete_table_reservation", "update_restaurant_booking_settings"]);
   let counter = 0;
   const mock = createServer(async (request, response) => {
     const send = (status: number, body: unknown) => {response.writeHead(status, {"Content-Type": "application/json", "Cache-Control": "no-store"}); response.end(JSON.stringify(body));};
@@ -59,8 +59,18 @@ async function main() {
       }
       const table=url.pathname.split("/").pop()!;
       if (!allowedTables.has(table)) {send(404,{}); return;}
-      const rows=await db.query(`select * from public.${table}`);
-      send(200,rows.rows);
+      const result=await db.query<{value:Record<string,unknown>}>(`select to_jsonb(record) as value from public.${table} record`);
+      let rows=result.rows.map((row)=>row.value);
+      for (const [field, condition] of url.searchParams) {
+        if (!["id","user_id","booking_date","preferred_date","deleted_at","status"].includes(field)) continue;
+        const separator=condition.indexOf(".");
+        const operator=condition.slice(0,separator); const value=condition.slice(separator+1);
+        rows=rows.filter((row)=> operator==="eq" ? String(row[field])===value : operator==="gte" ? String(row[field])>=value : operator==="lte" ? String(row[field])<=value : operator==="is" && value==="null" ? row[field]==null : true);
+      }
+      const sort=url.searchParams.get("order")?.split(",") || [];
+      rows.sort((a,b)=>{for(const entry of sort){const [field,direction]=entry.split(".");const compared=String(a[field]).localeCompare(String(b[field]));if(compared)return direction==="desc"?-compared:compared;}return 0;});
+      const offset=Number(url.searchParams.get("offset")||0); const limit=Number(url.searchParams.get("limit")||rows.length);
+      send(200,rows.slice(offset,offset+limit));
     } catch {send(500,{error:"Local fixture request failed"});}
   });
   await new Promise<void>((resolve)=>mock.listen(3101,"127.0.0.1",resolve));

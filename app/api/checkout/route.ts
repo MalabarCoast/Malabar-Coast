@@ -7,6 +7,7 @@ import { createStripeCheckout, isStripeConfigured } from "../../lib/payments/str
 import {getRestaurantSchedule} from "../../lib/schedule-store";
 import {assertServiceAvailable, ServiceUnavailableError} from "../../lib/service-availability-store";
 import { checkRateLimit, configuredSiteOrigin, getClientAddress, isTrustedOrigin, noStoreJson, readLimitedJson, RequestBodyTooLargeError } from "../../lib/security";
+import {CheckoutCatalogueUnavailableError} from "@/sanity/lib/menu";
 
 export const runtime = "nodejs";
 
@@ -119,11 +120,11 @@ export async function POST(request: Request) {
       paymentStatus: "failed",
       outcome: "checkout_error",
     }).catch(() => false);
-    const status = error instanceof RequestBodyTooLargeError ? 413 : error instanceof ServiceUnavailableError ? 409 : error instanceof CheckoutValidationError || error instanceof SyntaxError ? 400 : 500;
+    const status = error instanceof RequestBodyTooLargeError ? 413 : error instanceof CheckoutCatalogueUnavailableError ? 503 : error instanceof ServiceUnavailableError ? 409 : error instanceof CheckoutValidationError || error instanceof SyntaxError ? 400 : 500;
     if (status === 500) console.error("Checkout could not be started.", error instanceof Error ? error.name : "UnknownError");
     const message = error instanceof RequestBodyTooLargeError
       ? "Checkout request is too large."
-      : error instanceof ServiceUnavailableError || error instanceof CheckoutValidationError
+      : error instanceof ServiceUnavailableError || error instanceof CheckoutValidationError || error instanceof CheckoutCatalogueUnavailableError
         ? error.message
         : error instanceof SyntaxError
           ? "Checkout details are invalid."

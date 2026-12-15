@@ -74,7 +74,15 @@ test("open customer forms refresh availability while a scheduled boundary passes
     readFile(new URL("../app/components/checkout-form.tsx", import.meta.url), "utf8"),
   ]);
   for (const source of files) {
-    assert.match(source, /setInterval\(refreshAvailability, serviceAvailabilityRefreshMs\)/);
-    assert.match(source, /clearInterval\(availabilityTimer\)/);
+    if (source.includes("useBookingAvailability")) {
+      const hook=await readFile(new URL("../app/components/use-booking-availability.ts",import.meta.url),"utf8");
+      assert.match(hook,/setInterval/);
+      assert.match(hook,/serviceAvailabilityRefreshMs/);
+      assert.match(hook,/clearInterval/);
+      assert.match(hook,/visibilitychange/);
+    } else {
+      assert.match(source, /setInterval\(refreshAvailability, serviceAvailabilityRefreshMs\)/);
+      assert.match(source, /clearInterval\(availabilityTimer\)/);
+    }
   }
 });

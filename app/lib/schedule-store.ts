@@ -17,7 +17,7 @@ function normalise(value: unknown): RestaurantSchedule {
       // The original schedule row was deployed with open days but blank times.
       // Fill only those legacy blanks from the newly confirmed official hours;
       // preserve every schedule that staff have already configured.
-      if (!day.closed && !day.opens && !day.closes) return fallback;
+      if (!day.closed && !day.opens && !day.closes && !day.secondOpens && !day.secondCloses) return fallback;
       return {closed: day.closed, opens: day.opens || "", closes: day.closes || "", secondOpens: day.secondOpens || "", secondCloses: day.secondCloses || ""};
     }),
     exceptions: Array.isArray(input.exceptions) ? input.exceptions.map((item) => ({...item, closed: item.mode === "closed", secondOpens: item.secondOpens || "", secondCloses: item.secondCloses || ""})) : [],

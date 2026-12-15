@@ -1,6 +1,7 @@
 import {getSanityClient} from './client'
 import {sanitisePublicLink} from './links'
 import {bookingExperienceSettingsQuery, liveSpecialDayCampaignsQuery, specialDayCampaignQuery} from './queries'
+import {isValidScheduleDate} from '@/app/lib/restaurant-schedule'
 
 export type CampaignImage = {
   url: string
@@ -18,6 +19,8 @@ export type SpecialDayCampaign = {
   status: 'active' | 'paused'
   startsAt?: string
   endsAt?: string
+  bookingStartsOn?: string
+  bookingEndsOn?: string
   logoRibbon: string
   greeting: string
   heroHeading: string
@@ -110,8 +113,11 @@ export function isCampaignLive(campaign?: {status: 'active' | 'paused'; startsAt
   return (!campaign.startsAt || new Date(campaign.startsAt).getTime() <= time) && (!campaign.endsAt || new Date(campaign.endsAt).getTime() >= time)
 }
 
-function normaliseCampaign(campaign: SpecialDayCampaign): SpecialDayCampaign | null {
-  if (!campaign?._id || !campaign.slug || !campaign.desktopHero?.url || !campaign.desktopHero.alt || !campaign.storyItems?.length) return null
+export function normaliseCampaign(campaign: SpecialDayCampaign): SpecialDayCampaign | null {
+  if (!campaign?._id || !campaign.slug || !campaign.desktopHero?.url || !campaign.desktopHero.alt || !Array.isArray(campaign.storyItems) || !campaign.storyItems.length) return null
+  if (['title', 'heroHeading', 'heroText', 'primaryActionLabel', 'bookingHeading', 'bookingText', 'occasionLabel', 'formHeading', 'confirmationHeading', 'submitLabel', 'closingHeading'].some((key) => typeof campaign[key as keyof SpecialDayCampaign] !== 'string' || !String(campaign[key as keyof SpecialDayCampaign]).trim())) return null
+  if (campaign.storyItems.some((item) => !item || typeof item.title !== 'string' || typeof item.copy !== 'string')) return null
+  if ((campaign.bookingStartsOn && !isValidScheduleDate(campaign.bookingStartsOn)) || (campaign.bookingEndsOn && !isValidScheduleDate(campaign.bookingEndsOn)) || (campaign.bookingStartsOn && campaign.bookingEndsOn && campaign.bookingStartsOn > campaign.bookingEndsOn)) return null
   return {
     ...campaign,
     closingLink: sanitisePublicLink(campaign.closingLink),
@@ -149,16 +155,16 @@ export async function getActiveBookingCampaign(now = new Date()): Promise<Specia
   return campaign && isCampaignLive(campaign, now) ? campaign : null
 }
 
-export async function getSpecialDayCampaign(slug: string): Promise<SpecialDayCampaign | null> {
+export async function getSpecialDayCampaign(slug: string, fresh = false): Promise<SpecialDayCampaign | null> {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null
   const client = getSanityClient()
-  if (!client) return slug === 'christmas' ? christmasCampaignFallback : null
+  if (!client) return process.env.NODE_ENV !== 'production' && slug === 'christmas' ? christmasCampaignFallback : null
   try {
-    const campaign = await client.fetch(specialDayCampaignQuery, {slug}, {next: {revalidate: 60, tags: ['sanity-special-days']}}) as SpecialDayCampaign | null
-    return campaign ? normaliseCampaign(campaign) : slug === 'christmas' ? christmasCampaignFallback : null
+    const campaign = await (fresh ? client.withConfig({useCdn: false}) : client).fetch(specialDayCampaignQuery, {slug}, fresh ? {cache: 'no-store'} : {next: {revalidate: 60, tags: ['sanity-special-days']}}) as SpecialDayCampaign | null
+    return campaign ? normaliseCampaign(campaign) : null
   } catch (error) {
     console.error('Sanity special-day campaign fetch failed.', error instanceof Error ? error.name : 'UnknownError')
-    return slug === 'christmas' ? christmasCampaignFallback : null
+    return null
   }
 }
 

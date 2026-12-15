@@ -89,7 +89,7 @@ export const menuItem = defineType({
     defineField({name: 'displayOrder', title: 'Order within category', type: 'number', initialValue: 100, validation: (rule) => rule.required().integer().min(0)}),
   ],
   validation: (rule) => rule.custom((item) => {
-    if (item?.onlineOrdering && (item.pricePence === undefined || item.pricePence === null)) return 'Online-orderable items need a price.'
+    if (item?.onlineOrdering && (!Number.isSafeInteger(item.pricePence) || Number(item.pricePence) <= 0)) return 'Online-orderable items need a positive whole-penny price.'
     if (item?.isVegan && !item?.isVegetarian) return 'A vegan item must also be marked vegetarian.'
     if (item?.isAlcoholic && item?.onlineOrdering) return 'Alcoholic items are not available for online ordering.'
     if (item?.allergenReviewStatus === 'confirmed' && (!Array.isArray(item.allergens) || item.allergens.length === 0)) return 'List at least one allergen, or choose “Confirmed: no regulated allergens declared”.'

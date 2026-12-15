@@ -6,13 +6,13 @@ export const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday",
 export const regularClosureNotice = "Usually closed on Mondays. Dated exceptions may apply.";
 export const defaultRestaurantSchedule: RestaurantSchedule = {
   weekly: [
-    {closed: false, opens: "11:00", closes: "15:00", secondOpens: "16:00", secondCloses: "21:00"},
+    {closed: false, opens: "12:30", closes: "21:00", secondOpens: "21:00", secondCloses: "23:30"},
     {closed: true, opens: "", closes: "", secondOpens: "", secondCloses: ""},
-    {closed: false, opens: "11:00", closes: "15:00", secondOpens: "16:00", secondCloses: "21:00"},
-    {closed: false, opens: "11:00", closes: "15:00", secondOpens: "16:00", secondCloses: "21:00"},
-    {closed: false, opens: "11:00", closes: "15:00", secondOpens: "16:00", secondCloses: "22:00"},
-    {closed: false, opens: "11:00", closes: "22:00", secondOpens: "", secondCloses: ""},
-    {closed: false, opens: "11:00", closes: "15:00", secondOpens: "16:00", secondCloses: "22:00"},
+    {closed: false, opens: "16:00", closes: "21:00", secondOpens: "", secondCloses: ""},
+    {closed: false, opens: "12:30", closes: "21:00", secondOpens: "", secondCloses: ""},
+    {closed: false, opens: "12:30", closes: "21:00", secondOpens: "21:00", secondCloses: "23:30"},
+    {closed: false, opens: "12:30", closes: "21:00", secondOpens: "21:00", secondCloses: "23:30"},
+    {closed: false, opens: "12:30", closes: "21:00", secondOpens: "21:00", secondCloses: "23:30"},
   ],
   exceptions: [],
 };
@@ -41,7 +41,7 @@ export function servicePeriods(hours: Pick<DayHours, "opens" | "closes" | "secon
 export function isValidServiceHours(hours: Pick<DayHours, "opens" | "closes" | "secondOpens" | "secondCloses">, allowBlank = false) {
   const firstBlank = !hours.opens && !hours.closes;
   const secondBlank = !hours.secondOpens && !hours.secondCloses;
-  if (firstBlank) return allowBlank && secondBlank;
+  if (firstBlank) return secondBlank ? allowBlank : isValidHours(hours.secondOpens, hours.secondCloses);
   if (!isValidHours(hours.opens, hours.closes)) return false;
   if (secondBlank) return true;
   return isValidHours(hours.secondOpens, hours.secondCloses) && hours.closes <= hours.secondOpens;
@@ -64,10 +64,19 @@ export function isWithinSchedule(schedule: RestaurantSchedule, date: string, tim
   const day = scheduleForDate(schedule, date);
   if (day.closed) return false;
   const periods = servicePeriods(day);
-  if (!periods.length || !time) return true;
+  if (!periods.length || !isValidServiceHours(day)) return false;
+  if (time === undefined) return true;
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) || !Number.isFinite(durationMinutes) || durationMinutes < 0) return false;
   const [hours, minutes] = time.split(":").map(Number);
   const requestedEnd = hours * 60 + minutes + durationMinutes;
-  return periods.some((period) => {
+  // Adjacent services are continuous opening: a sitting may cross their boundary.
+  const windows = periods.reduce<{opens: string; closes: string}[]>((all, period) => {
+    const previous = all.at(-1);
+    if (previous?.closes === period.opens) previous.closes = period.closes;
+    else all.push({...period});
+    return all;
+  }, []);
+  return windows.some((period) => {
     if (time < period.opens || time >= period.closes) return false;
     const [endHours, endMinutes] = period.closes.split(":").map(Number);
     return requestedEnd <= endHours * 60 + endMinutes;

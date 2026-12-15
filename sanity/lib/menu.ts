@@ -2,6 +2,10 @@ import {drinkCategorySlugs, drinkPriceLabel, formatMenuItemName, getMenuItem, me
 import {getSanityClient} from "./client";
 import {checkoutMenuItemQuery, menuContentQuery} from "./queries";
 
+export class CheckoutCatalogueUnavailableError extends Error {
+  constructor() {super("The current menu could not be verified. Your basket is kept; please try again shortly."); this.name = "CheckoutCatalogueUnavailableError";}
+}
+
 export type CmsImage = {url: string; alt: string; caption?: string; dimensions?: {width: number; height: number; aspectRatio: number}};
 
 export type MenuVoyageStop = {
@@ -77,7 +81,7 @@ type RawMenuItem = Partial<MenuItem> & {
   spiceLevel?: string;
 };
 
-function normaliseItem(raw: RawMenuItem): MenuItem | null {
+export function normaliseItem(raw: RawMenuItem): MenuItem | null {
   if (!raw.id || !raw.category || !raw.name) return null;
   const fallback = getMenuItem(raw.id);
   const isAlcoholic = raw.isAlcoholic ?? fallback?.isAlcoholic ?? false;
@@ -89,7 +93,8 @@ function normaliseItem(raw: RawMenuItem): MenuItem | null {
       : raw.isVegetarian
         ? "vegetarian"
         : raw.dietaryStatus ?? fallback?.dietaryStatus ?? "nonVegetarian";
-  const pricePence = isAlcoholic ? null : typeof raw.pricePence === "number" ? raw.pricePence : raw.pricePence === null ? null : fallback?.pricePence ?? null;
+  const candidatePrice = raw.pricePence;
+  const pricePence = !isAlcoholic && typeof candidatePrice === "number" && Number.isSafeInteger(candidatePrice) && candidatePrice > 0 ? candidatePrice : null;
   const allergens = Array.isArray(raw.allergens) ? raw.allergens : fallback?.allergens ?? [];
   const allergenReviewStatus = raw.allergenReviewStatus
     ?? (raw.dietaryReviewStatus === "confirmed" && allergens.length ? "confirmed" : fallback?.allergenReviewStatus)
@@ -138,7 +143,9 @@ export async function getMenuContent() {
       number: menuCategories[index]?.number || String(index + 1),
     })) : menuCategories;
     const cmsItems = (result.items ?? []).map(normaliseItem).filter((entry): entry is MenuItem => entry !== null && entry.id !== "chicken-indian-garlic-chilli-chicken");
-    const items = cmsItems.length ? cmsItems : menuItems;
+    // An empty published catalogue means staff removed the dishes. Do not bring
+    // retired food back from a bundled fallback after Studio unpublishes it.
+    const items = cmsItems;
     const cmsPage = result.page ?? {};
     const cmsCopy = [cmsPage.eyebrow, cmsPage.headingLineOne, cmsPage.headingLineTwo, cmsPage.introduction, cmsPage.journeyLinkLabel].filter(Boolean).join(" ").toLocaleLowerCase("en-GB");
     const legacyKeralaJourney = /one kerala|explore kerala|six kerala|six regions/.test(cmsCopy);
@@ -160,15 +167,20 @@ export async function getCheckoutMenuItem(id: string) {
   if (id === "chicken-indian-garlic-chilli-chicken") return undefined;
   const fallback = getMenuItem(id);
   const client = getSanityClient();
-  if (!client) return fallback;
+  if (!client) {
+    if (process.env.NODE_ENV === "production") throw new CheckoutCatalogueUnavailableError();
+    return fallback;
+  }
 
   try {
-    const raw = await client.fetch(checkoutMenuItemQuery, {id}, {cache: "no-store"}) as RawMenuItem | null;
+    // Checkout must bypass the CDN as well as Next's cache after availability or
+    // price edits. Published documents are still the only permitted perspective.
+    const raw = await client.withConfig({useCdn: false}).fetch(checkoutMenuItemQuery, {id}, {cache: "no-store"}) as RawMenuItem | null;
     if (!raw) return undefined;
     return normaliseItem({...fallback, ...raw});
   } catch (error) {
-    console.error("Sanity checkout catalogue fetch failed; using the checked-in price fallback.", error instanceof Error ? error.name : "UnknownError");
-    return fallback;
+    console.error("Sanity checkout catalogue unavailable; refusing an unverified price.", error instanceof Error ? error.name : "UnknownError");
+    throw new CheckoutCatalogueUnavailableError();
   }
 }
 

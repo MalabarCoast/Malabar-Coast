@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     if (!rate.allowed) return noStoreJson({ error: "Too many enquiries. Please wait before trying again." }, { status: 429 });
     await assertServiceAvailable("hall");
     const enquiry = await createHallEnquiry(validateHallEnquiry(await readLimitedJson(request, 32_000)));
-    await Promise.all([notifyHallEnquiry(enquiry), publishAdminActivityEvent("hall", enquiry.id)]);
+    await Promise.allSettled([notifyHallEnquiry(enquiry), publishAdminActivityEvent("hall", enquiry.id)]);
     return noStoreJson({ reference: enquiry.reference }, { status: 201 });
   } catch (error) {
     const status = error instanceof RequestBodyTooLargeError ? 413 : error instanceof ServiceUnavailableError ? 409 : error instanceof BookingValidationError || error instanceof SyntaxError ? 400 : 500;
