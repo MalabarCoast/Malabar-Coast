@@ -4,7 +4,7 @@ import { getAdminSession } from "../lib/admin-auth";
 import { adminCan } from "../lib/admin-permissions";
 import { activeOrderStatuses, getReportRange, money, requestedToday, summariseOrders } from "../lib/admin-reporting";
 import { listOrdersForReport, listOrdersPage } from "../lib/order-store";
-import { listHallEnquiries, listReservations } from "../lib/booking-store";
+import { listHallEnquiriesInDateRange, listReservationsInDateRange } from "../lib/booking-store";
 import { orderStatusLabels } from "../lib/orders";
 import { AdminFrame, AdminPageHeader, MetricCard, StatusBadge } from "./components/admin-ui";
 import { LiveRecentOrders } from "./components/live-recent-orders";
@@ -16,6 +16,7 @@ export default async function AdminPage() {
   const session = await getAdminSession("dashboard:read");
   if (!session) redirect("/admin/login");
   const range = getReportRange("30d");
+  const today = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/London"}).format(new Date());
   const canReadReservations = adminCan(session.role, "reservations:read");
   const canReadHall = adminCan(session.role, "hall:read");
   const canWriteContent = adminCan(session.role, "content:write");
@@ -24,14 +25,13 @@ export default async function AdminPage() {
     listOrdersPage({ limit: 500 }),
     listOrdersForReport(range.from, range.to),
     listOrdersForReport(undefined, undefined, { statuses: activeOrderStatuses }),
-    canReadReservations ? listReservations(500) : Promise.resolve([]),
-    canReadHall ? listHallEnquiries(500) : Promise.resolve([]),
+    canReadReservations ? listReservationsInDateRange(today, "9999-12-31") : Promise.resolve([]),
+    canReadHall ? listHallEnquiriesInDateRange("0001-01-01", "9999-12-31") : Promise.resolve([]),
     canWriteContent ? getAdminContentOverview() : Promise.resolve(null),
   ]);
   const report = summariseOrders(reportingOrders);
   const todayOrders = recentOrders.filter((order) => requestedToday(order));
   const flow = ["paid", "confirmed", "preparing", "ready", "out_for_delivery"] as const;
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/London" }).format(new Date());
   const upcomingReservations = reservations.filter((reservation) => reservation.status === "confirmed" && reservation.bookingDate >= today);
   const newHallEnquiries = hallEnquiries.filter((enquiry) => enquiry.status === "new");
   const orderableDishes = content?.menuItems.filter((item) => item.available && item.onlineOrdering && item.pricePence != null && !item.isAlcoholic).length ?? 0;

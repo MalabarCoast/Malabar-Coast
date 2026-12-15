@@ -8,8 +8,10 @@ import type {BookingSettings} from "../lib/bookings";
 import {reservationSlots} from "../lib/bookings";
 import {isWithinSchedule, regularClosureNotice, scheduleNotice, type RestaurantSchedule} from "../lib/restaurant-schedule";
 import styles from "./christmas-booking.module.css";
+import {useBookingAvailability} from "../components/use-booking-availability";
+import {bookingAttempt, bookingTimeInRange, campaignBookingBounds, initialPartySize, type BookingAttempt} from "../lib/booking-time";
 import type {SpecialDayCampaign} from "@/sanity/lib/special-days";
-import {serviceAvailabilityRefreshMs, serviceUnavailableMessage, type ResolvedServiceAvailability} from "../lib/service-availability";
+import {serviceUnavailableMessage, type ResolvedServiceAvailability} from "../lib/service-availability";
 
 type Confirmation = {
   reference: string;
@@ -22,7 +24,7 @@ type Confirmation = {
 type CampaignStyle = CSSProperties & Record<`--campaign-${string}`, string>;
 const cssImage = (value: string) => `url(${JSON.stringify(value.replace(/[\r\n]/g, ""))})`;
 
-export function SpecialDayBookingExperience({campaign, settings, schedule, availability: initialAvailability}: {campaign: SpecialDayCampaign; settings: BookingSettings; schedule: RestaurantSchedule; availability: ResolvedServiceAvailability}) {
+export function SpecialDayBookingExperience({campaign, settings: initialSettings, schedule, availability: initialAvailability}: {campaign: SpecialDayCampaign; settings: BookingSettings; schedule: RestaurantSchedule; availability: ResolvedServiceAvailability}) {
   const [effectEnabled, setEffectEnabled] = useState(campaign.ambientEffect !== "none");
   const [jinglePlaying, setJinglePlaying] = useState(false);
   const [story, setStory] = useState(0);
@@ -31,36 +33,22 @@ export function SpecialDayBookingExperience({campaign, settings, schedule, avail
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
-  const [selectedParty, setSelectedParty] = useState(Math.max(2, settings.minimumPartySize));
-  const [liveSchedule, setLiveSchedule] = useState(schedule);
-  const [availability, setAvailability] = useState(initialAvailability);
+  const {settings, liveSchedule, availability, minimumDate: firstDate, maximumDate: lastDate, now} = useBookingAvailability(initialSettings, schedule, initialAvailability);
+  const {minimumDate, maximumDate} = campaignBookingBounds(campaign, firstDate, lastDate);
+  const noCampaignDates = minimumDate > maximumDate;
+  const [selectedParty, setSelectedParty] = useState(initialPartySize(settings.minimumPartySize, settings.maximumPartySize));
+  const attempt = useRef<BookingAttempt | null>(null);
+  const submittingLock = useRef(false);
   const audioContext = useRef<AudioContext | null>(null);
   const uploadedJingle = useRef<HTMLAudioElement | null>(null);
   const jingleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [{minimumDate, maximumDate}] = useState(() => ({
-    minimumDate: new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/London"}).format(new Date()),
-    maximumDate: new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/London"}).format(new Date(Date.now() + settings.advanceDays * 86_400_000)),
-  }));
-
   const closedDate = Boolean(selectedDate) && !isWithinSchedule(liveSchedule, selectedDate);
-  const invalidTime = Boolean(selectedDate && selectedTime) && !isWithinSchedule(liveSchedule, selectedDate, selectedTime, settings.sittingMinutes);
+  const timeAvailable = (slot: string) => bookingTimeInRange(selectedDate, slot, settings.minimumLeadMinutes, settings.advanceDays, now) && isWithinSchedule(liveSchedule, selectedDate, slot, settings.sittingMinutes);
+  const invalidTime = Boolean(selectedDate && selectedTime) && (!reservationSlots(settings).includes(selectedTime) || !timeAvailable(selectedTime));
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/schedule", {cache: "no-store"})
-      .then((response) => response.ok ? response.json() : null)
-      .then((data) => { if (active && data?.schedule) setLiveSchedule(data.schedule); })
-      .catch(() => undefined);
-    const refreshAvailability = () => fetch("/api/availability", {cache: "no-store"})
-      .then((response) => response.ok ? response.json() : null)
-      .then((data) => { if (active && data?.channels?.table) setAvailability(data.channels.table); })
-      .catch(() => undefined);
-    void refreshAvailability();
-    const availabilityTimer = window.setInterval(refreshAvailability, serviceAvailabilityRefreshMs);
     return () => {
-      active = false;
-      window.clearInterval(availabilityTimer);
       if (jingleTimer.current) clearTimeout(jingleTimer.current);
       uploadedJingle.current?.pause();
       void audioContext.current?.close();
@@ -113,28 +101,34 @@ export function SpecialDayBookingExperience({campaign, settings, schedule, avail
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingLock.current) return;
+    submittingLock.current = true;
     setSubmitting(true);
     setMessage(null);
     const form = event.currentTarget;
     const data = new FormData(form);
     try {
+      const details = Object.fromEntries(data.entries());
+      attempt.current = bookingAttempt(attempt.current, details, () => crypto.randomUUID());
       const response = await fetch("/api/reservations", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(Object.fromEntries(data.entries())),
+        body: JSON.stringify({...details, requestKey: attempt.current.key}),
       });
       const result = await response.json() as Partial<Confirmation> & {error?: string};
       if (!response.ok || !result.reference || !result.bookingDate || !result.startTime || !result.endTime || !result.partySize) {
         throw new Error(result.error || "The booking could not be completed.");
       }
+      attempt.current = null;
       setConfirmation(result as Confirmation);
       form.reset();
       setSelectedDate("");
       setSelectedTime("");
-      setSelectedParty(Math.max(2, settings.minimumPartySize));
+      setSelectedParty(initialPartySize(settings.minimumPartySize, settings.maximumPartySize));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The booking could not be completed.");
     } finally {
+      submittingLock.current = false;
       setSubmitting(false);
     }
   }
@@ -218,12 +212,13 @@ export function SpecialDayBookingExperience({campaign, settings, schedule, avail
         </div> : <>
           <header className={styles.cardHeader}><div><p>{campaign.logoRibbon}</p><h2>{campaign.formHeading}</h2></div><span aria-hidden="true">01—03</span></header>
           <form className={styles.form} onSubmit={submit}>
+            <input type="hidden" name="campaignSlug" value={campaign.slug}/>
             <fieldset>
               <legend><span>01</span> Choose your table</legend>
               <div className={styles.formGrid}>
                 <label>Booking date<SmartDateInput name="bookingDate" min={minimumDate} max={maximumDate} onChange={(event) => setSelectedDate(event.target.value)} required/></label>
-                <label>Arrival time<select name="startTime" required defaultValue="" disabled={closedDate} onChange={(event) => setSelectedTime(event.target.value)}><option value="" disabled>Select a time</option>{reservationSlots(settings).map((slot) => <option key={slot} disabled={Boolean(selectedDate) && !isWithinSchedule(liveSchedule, selectedDate, slot, settings.sittingMinutes)}>{slot}</option>)}</select></label>
-                <label>Number of guests<select name="partySize" value={selectedParty} onChange={(event) => setSelectedParty(Number(event.target.value))} required>{Array.from({length: settings.maximumPartySize - settings.minimumPartySize + 1}, (_, index) => settings.minimumPartySize + index).map((count) => <option key={count} value={count}>{count} guest{count === 1 ? "" : "s"}</option>)}</select></label>
+                <label>Arrival time<select name="startTime" required value={selectedTime} disabled={closedDate} onChange={(event) => setSelectedTime(event.target.value)}><option value="" disabled>Select a time</option>{reservationSlots(settings).map((slot) => <option key={slot} disabled={Boolean(selectedDate) && !timeAvailable(slot)}>{slot}</option>)}</select></label>
+                <label>Number of guests<select name="partySize" value={selectedParty} onChange={(event) => setSelectedParty(Number(event.target.value))} required>{Array.from({length: Math.max(0, settings.maximumPartySize - settings.minimumPartySize + 1)}, (_, index) => settings.minimumPartySize + index).map((count) => <option key={count} value={count}>{count} guest{count === 1 ? "" : "s"}</option>)}</select></label>
                 <label>Gathering<select name="occasion" defaultValue={campaign.occasionLabel}><option>{campaign.occasionLabel}</option><option>Family celebration</option><option>Work meal</option><option>Date night</option><option>Friends&apos; get-together</option><option>Other</option></select></label>
               </div>
               <p className={styles.scheduleNote}>{regularClosureNotice} Holiday hours appear in the live calendar.</p>
@@ -255,7 +250,8 @@ export function SpecialDayBookingExperience({campaign, settings, schedule, avail
             <label className={styles.consent}><input type="checkbox" required/><span>I confirm these details are correct and understand the restaurant may contact me about this booking.</span></label>
             {!availability.enabled && <p className={styles.formMessage} role="status">{serviceUnavailableMessage(availability)}</p>}
             {message && <p className={styles.formMessage} role="alert">{message}</p>}
-            <button className={styles.submitButton} type="submit" disabled={submitting || !settings.bookingEnabled || !availability.enabled || closedDate || invalidTime}><span>{submitting ? "Checking the table…" : settings.bookingEnabled && availability.enabled ? campaign.submitLabel : "Booking paused"}</span></button>
+            {noCampaignDates && <p className={styles.formMessage} role="status">No dining dates are currently available for this special day. Please use the regular booking page or contact the restaurant.</p>}
+            <button className={styles.submitButton} type="submit" disabled={submitting || noCampaignDates || !settings.bookingEnabled || !availability.enabled || closedDate || invalidTime}><span>{submitting ? "Checking the table…" : settings.bookingEnabled && availability.enabled ? campaign.submitLabel : "Booking paused"}</span></button>
           </form>
         </>}
       </div>

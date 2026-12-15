@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     if (!verifyAdminCsrf(session, String(form.get("csrf") || ""))) return new NextResponse("Forbidden", {status: 403});
     const settings = await getBookingSettings();
     const created = await createReservationFromAdmin(validateAdminReservation(Object.fromEntries(form), settings), session.userId);
-    if (created?.status === "confirmed") await notifyReservation(created);
+    if (created?.status === "confirmed") await notifyReservation(created).catch(() => undefined);
     return NextResponse.redirect(new URL(`/admin/reservations?update=${created ? "created" : "rejected"}`, configuredSiteOrigin(request)), 303);
   } catch (error) {
     const update = error instanceof BookingValidationError ? "invalid" : error instanceof Error && error.message.includes("CAPACITY_EXCEEDED") ? "capacity" : "rejected";

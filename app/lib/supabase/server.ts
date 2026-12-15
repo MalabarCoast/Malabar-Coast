@@ -50,7 +50,17 @@ export async function supabaseServerRequest(pathname: string, init: RequestInit 
     cache: "no-store",
   });
 
-  if (!response.ok) throw new Error(`Supabase server request failed (${response.status}).`);
+  if (!response.ok) {
+    // Preserve only recognised business failures. Raw database errors may contain
+    // customer data, SQL or provider details and must not enter public responses.
+    let businessCode = "";
+    try {
+      const payload = await response.json() as {message?: unknown};
+      const known = ["CAPACITY_EXCEEDED", "BOOKING_DISABLED", "BOOKING_CHANGED", "REQUEST_CONFLICT", "REQUEST_ALREADY_CANCELLED", "CAPACITY_BELOW_EXISTING_BOOKINGS", "CANCEL_FIRST"];
+      if (typeof payload.message === "string") businessCode = known.find((code) => payload.message === code) || "";
+    } catch { /* Keep the safe HTTP status for unstructured failures. */ }
+    throw new Error(`Supabase server request failed (${response.status}).${businessCode ? ` ${businessCode}` : ""}`);
+  }
   return response;
 }
 

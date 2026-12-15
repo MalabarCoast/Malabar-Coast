@@ -8,7 +8,7 @@ export const menuContentQuery = defineQuery(`{
     "description": coalesce(description, ""),
     orderRank
   },
-  "items": *[_type == "menuItem" && published != false] | order(category->orderRank asc, displayOrder asc, name asc) {
+  "items": *[_type == "menuItem" && published != false && category->published != false && defined(category->slug.current)] | order(category->orderRank asc, displayOrder asc, name asc) {
     "id": coalesce(sourceKey, _id),
     "category": category->slug.current,
     name,
@@ -83,7 +83,7 @@ export const menuContentQuery = defineQuery(`{
   }
 }`);
 
-export const checkoutMenuItemQuery = defineQuery(`*[_type == "menuItem" && (sourceKey == $id || _id == $id)][0] {
+export const checkoutMenuItemQuery = defineQuery(`*[_type == "menuItem" && published != false && category->published != false && defined(category->slug.current) && (sourceKey == $id || _id == $id)][0] {
   "id": coalesce(sourceKey, _id),
   "category": category->slug.current,
   name,
@@ -284,6 +284,8 @@ export const specialDayCampaignQuery = defineQuery(`*[
   "status": coalesce(status, "paused"),
   startsAt,
   endsAt,
+  bookingStartsOn,
+  bookingEndsOn,
   logoRibbon,
   greeting,
   heroHeading,

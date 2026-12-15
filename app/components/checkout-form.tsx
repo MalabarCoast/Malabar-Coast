@@ -61,16 +61,23 @@ export function CheckoutForm({schedule, availability: initialAvailability}: {sch
       })
       .catch(() => active && setError("Secure payment could not be prepared. Please refresh and try again."));
     fetch("/api/schedule", {cache: "no-store"}).then((response) => response.ok ? response.json() : null).then((data) => {if (active && data?.schedule) setLiveSchedule(data.schedule);}).catch(() => undefined);
-    const refreshAvailability = () => fetch("/api/availability", {cache: "no-store"}).then((response) => response.ok ? response.json() : null).then((data) => {
+    const refreshAvailability = () => {
+      void fetch("/api/schedule", {cache: "no-store"}).then((response) => response.ok ? response.json() : null).then((data) => {if (active && data?.schedule) setLiveSchedule(data.schedule);}).catch(() => undefined);
+      return fetch("/api/availability", {cache: "no-store"}).then((response) => response.ok ? response.json() : null).then((data) => {
       if (!active || !data?.channels) return;
       setChannelAvailability(data.channels);
       setFulfilment((current) => data.channels[current]?.enabled ? current : data.channels.collection?.enabled ? "collection" : data.channels.delivery?.enabled ? "delivery" : current);
     }).catch(() => undefined);
+    };
     void refreshAvailability();
     const availabilityTimer = window.setInterval(refreshAvailability, serviceAvailabilityRefreshMs);
+    window.addEventListener("focus", refreshAvailability);
+    window.addEventListener("online", refreshAvailability);
     return () => {
       active = false;
       window.clearInterval(availabilityTimer);
+      window.removeEventListener("focus", refreshAvailability);
+      window.removeEventListener("online", refreshAvailability);
       if (recoveryFrame !== undefined) window.cancelAnimationFrame(recoveryFrame);
     };
   }, []);

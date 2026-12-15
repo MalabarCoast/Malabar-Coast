@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     const form = await readLimitedFormData(request, 32_000);
     if (!verifyAdminCsrf(session, String(form.get("csrf") || ""))) return new NextResponse("Forbidden", {status: 403});
     const created = await createHallEnquiryFromAdmin(validateAdminHallEnquiry(Object.fromEntries(form)), session.userId);
-    if (created?.status === "new") await notifyHallEnquiry(created);
+    if (created?.status === "new") await notifyHallEnquiry(created).catch(() => undefined);
     if (created && ["approved", "declined"].includes(created.status)) await notifyHallDecision(created);
     return NextResponse.redirect(new URL(`/admin/hall-enquiries?update=${created ? "created" : "rejected"}`, configuredSiteOrigin(request)), 303);
   } catch (error) {

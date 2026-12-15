@@ -18,23 +18,29 @@ test("the regular Monday closure uses the requested restaurant date", () => {
 });
 
 test("the confirmed weekly hours match the restaurant listing", () => {
-  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[0]), "11:00–15:00 · 16:00–21:00");
+  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[0]), "12:30–21:00 · 21:00–23:30");
   assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[1]), "Closed");
-  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[2]), "11:00–15:00 · 16:00–21:00");
-  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[3]), "11:00–15:00 · 16:00–21:00");
-  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[4]), "11:00–15:00 · 16:00–22:00");
-  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[5]), "11:00–22:00");
-  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[6]), "11:00–15:00 · 16:00–22:00");
+  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[2]), "16:00–21:00");
+  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[3]), "12:30–21:00");
+  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[4]), "12:30–21:00 · 21:00–23:30");
+  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[5]), "12:30–21:00 · 21:00–23:30");
+  assert.equal(formatServiceHours(defaultRestaurantSchedule.weekly[6]), "12:30–21:00 · 21:00–23:30");
 });
 
-test("split services reject the afternoon closure and sittings that cross it", () => {
+test("weekly opening and closing boundaries and adjacent services", () => {
   const tuesday = futureWeekday(2);
   const friday = futureWeekday(5);
-  assert.equal(isWithinSchedule(defaultRestaurantSchedule, tuesday, "14:00", 60), true);
-  assert.equal(isWithinSchedule(defaultRestaurantSchedule, tuesday, "14:00", 90), false);
-  assert.equal(isWithinSchedule(defaultRestaurantSchedule, tuesday, "15:30"), false);
+  assert.equal(isWithinSchedule(defaultRestaurantSchedule, tuesday, "15:59"), false);
   assert.equal(isWithinSchedule(defaultRestaurantSchedule, tuesday, "16:00"), true);
-  assert.equal(isWithinSchedule(defaultRestaurantSchedule, friday, "15:30"), true);
+  assert.equal(isWithinSchedule(defaultRestaurantSchedule, tuesday, "19:30", 90), true);
+  assert.equal(isWithinSchedule(defaultRestaurantSchedule, tuesday, "19:31", 90), false);
+  assert.equal(isWithinSchedule(defaultRestaurantSchedule, tuesday, "21:00"), false);
+  assert.equal(isWithinSchedule(defaultRestaurantSchedule, friday, "12:29"), false);
+  assert.equal(isWithinSchedule(defaultRestaurantSchedule, friday, "12:30"), true);
+  assert.equal(isWithinSchedule(defaultRestaurantSchedule, friday, "20:30", 90), true);
+  assert.equal(isWithinSchedule(defaultRestaurantSchedule, friday, "21:00", 90), true);
+  assert.equal(isWithinSchedule(defaultRestaurantSchedule, friday, "23:29"), true);
+  assert.equal(isWithinSchedule(defaultRestaurantSchedule, friday, "23:30"), false);
 });
 
 test("schedule edits validate optional second-service pairs and overlap", () => {

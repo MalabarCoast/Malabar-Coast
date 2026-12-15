@@ -145,7 +145,7 @@ test('small-screen typography and shared controls stay readable and touch friend
   ])
   assert.match(globalStyles, /\.siteHeader \.menuButton \{ width: 44px; height: 44px; min-height: 44px; \}/)
   assert.match(globalStyles, /\.careersEmpty a \{ display:inline-flex; min-height:44px;/)
-  assert.match(globalStyles, /\.offersHero h1 \{ font-size:clamp\(3rem,15vw,3\.7rem\); overflow-wrap:normal; \}/)
+  assert.match(globalStyles, /\.offersHero h1 \{ max-width:calc\(100vw - 2rem\); font-size:clamp\(2\.5rem,11\.5vw,2\.9rem\); overflow-wrap:anywhere; word-break:break-word; \}/)
   assert.match(editorialStyles, /\.hallEnquiryLead h2,[\s\S]*font-size: clamp\(3rem,15vw,3\.8rem\); overflow-wrap: normal;/)
   assert.match(menuStyles, /\.portContent h2 \{ font-size: clamp\(3rem,15vw,4\.25rem\); overflow-wrap: normal; \}/)
   assert.match(storyStyles, /\.calicutHero h1 \{ bottom: 10rem; left: 1rem; font-size: clamp\(5rem,25vw,8rem\);/)

@@ -17,7 +17,7 @@ test("the reusable special-day booking page uses the live reservation service", 
   assert.match(page, /getRestaurantSchedule/);
   assert.match(page, /getSpecialDayCampaign/);
   assert.match(experience, /fetch\("\/api\/reservations"/);
-  assert.match(experience, /fetch\("\/api\/schedule"/);
+  assert.match(experience, /useBookingAvailability/);
   assert.match(experience, /name="bookingDate"/);
   assert.match(experience, /name="startTime"/);
   assert.match(experience, /name="partySize"/);

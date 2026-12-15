@@ -5,7 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { menuItems as fallbackMenuItems, type MenuItem } from "../lib/menu";
 import { CartDrawer } from "./cart-drawer";
 
-export type CartItem = { id: string; quantity: number; note?: string };
+import {normaliseCart, type CartItem} from "../lib/cart-state";
+export type {CartItem} from "../lib/cart-state";
 export type CartLine = CartItem & { menuItem: MenuItem; lineTotalPence: number };
 
 type CartContextValue = {
@@ -32,14 +33,7 @@ function safeStoredCart(catalogue: ReadonlyMap<string, MenuItem>): CartItem[] {
     const value = window.localStorage.getItem(storageKey);
     if (!value) return [];
     const parsed = JSON.parse(value) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.flatMap((item) => {
-      if (!item || typeof item !== "object") return [];
-      const candidate = item as Partial<CartItem>;
-      if (typeof candidate.id !== "string" || !catalogue.get(candidate.id)?.onlineOrdering) return [];
-      const quantity = Math.min(20, Math.max(1, Number(candidate.quantity) || 1));
-      return [{ id: candidate.id, quantity, note: typeof candidate.note === "string" ? candidate.note.slice(0, 240) : "" }];
-    });
+    return normaliseCart(parsed, catalogue);
   } catch {
     return [];
   }
@@ -61,7 +55,10 @@ export function CartProvider({ children, catalogue = fallbackMenuItems }: { chil
   }, [catalogueById]);
 
   useEffect(() => {
-    if (hydrated) window.localStorage.setItem(storageKey, JSON.stringify(items));
+    if (hydrated) {
+      try {window.localStorage.setItem(storageKey, JSON.stringify(items));}
+      catch { /* Private browsing or full storage must not break basket editing. */ }
+    }
   }, [hydrated, items]);
 
   useEffect(() => {
@@ -88,6 +85,7 @@ export function CartProvider({ children, catalogue = fallbackMenuItems }: { chil
     if (!item?.available || !item.onlineOrdering || item.pricePence === null) return;
     setItems((current) => {
       const existing = current.find((line) => line.id === id);
+      if (current.reduce((count, line) => count + line.quantity, 0) >= 100 || (!existing && current.length >= 60)) return current;
       if (existing) return current.map((line) => line.id === id ? { ...line, quantity: Math.min(20, line.quantity + 1) } : line);
       return [...current, { id, quantity: 1 }];
     });
@@ -96,9 +94,10 @@ export function CartProvider({ children, catalogue = fallbackMenuItems }: { chil
 
   const removeItem = useCallback((id: string) => setItems((current) => current.filter((item) => item.id !== id)), []);
   const setQuantity = useCallback((id: string, quantity: number) => {
+    if (!Number.isInteger(quantity)) return;
     if (quantity <= 0) return removeItem(id);
-    setItems((current) => current.map((item) => item.id === id ? { ...item, quantity: Math.min(20, quantity) } : item));
-  }, [removeItem]);
+    setItems((current) => normaliseCart(current.map((item) => item.id === id ? { ...item, quantity: Math.min(20, quantity) } : item), catalogueById));
+  }, [removeItem, catalogueById]);
   const setNote = useCallback((id: string, note: string) => setItems((current) => current.map((item) => item.id === id ? { ...item, note: note.slice(0, 240) } : item)), []);
   const clearCart = useCallback(() => setItems([]), []);
 
