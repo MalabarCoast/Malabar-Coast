@@ -46,7 +46,7 @@ export function ScheduleEditor({initial, csrf, canWrite}: {initial: RestaurantSc
   }
   return <div className="scheduleEditor">
     <section className="adminPanel"><div className="adminPanelHeading"><div><p>Weekly pattern</p><h2>Opening days and times</h2></div></div>
-      <div className="scheduleWeek">{displayDays.map((index) => <div key={dayNames[index]}><strong>{dayNames[index]}</strong><span>{formatServiceHours(schedule.weekly[index])}</span>{canWrite && <button className="adminTextButton" type="button" disabled={busy} onClick={() => startEdit({kind: "weekly", day: index, ...schedule.weekly[index]})}>Edit {dayNames[index]}</button>}</div>)}</div>
+      <div className="scheduleWeek">{displayDays.map((index) => <div key={dayNames[index]}><strong>{dayNames[index]}</strong><span>{formatServiceHours(schedule.weekly[index])}</span>{canWrite && <button className="scheduleEditDay" type="button" disabled={busy} onClick={() => startEdit({kind: "weekly", day: index, ...schedule.weekly[index]})}>Edit {dayNames[index]}</button>}</div>)}</div>
       <p className="scheduleHelp">Enable either service, both services, or close the whole day. Times use the 24-hour clock in Europe/London, including daylight saving. Adjacent services run continuously. These hours control the website, bookings, collection and delivery; booking limits and temporary service pauses still apply.</p>
     </section>
     <section className="adminPanel"><div className="adminPanelHeading"><div><p>Holiday calendar</p><h2>Dated exceptions</h2></div><span>Overrides the regular weekday</span></div>
