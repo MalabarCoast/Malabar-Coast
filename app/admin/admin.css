@@ -563,12 +563,28 @@ body:has(.adminShell) { margin: 0; background: #f2efe7; }
 .availabilityScheduleList article > div:last-child { display: flex; gap: .55rem; justify-content: flex-end; }
 .adminTextButton.isDanger { color: var(--admin-red) !important; }
 .scheduleWeek > div { display:flex; flex-direction:column; gap:.6rem; min-width:0; padding:1rem .7rem; border:1px solid var(--admin-line); background:#f8f5ee; }
-.scheduleWeek strong { font-size:.68rem; }.scheduleWeek span { color:#66736c; font-size:.7rem; line-height:1.4; }
+.scheduleWeek strong { font-size:.85rem; }
+.scheduleWeek span { color:#45534c; font-size:.8rem; line-height:1.4; font-variant-numeric:tabular-nums; }
 .scheduleHelp { color:#66736c; line-height:1.55; }.scheduleExceptions { display:grid; gap:.5rem; margin:1rem 0; }
 .scheduleFields { border:0; padding:0; margin:0; min-width:0; }
 .scheduleFields:disabled { opacity:.7; }
 .scheduleChangeEditor { scroll-margin-top:6rem; }
-.scheduleWeek .adminTextButton { font-size:.7rem; min-height:2.75rem; white-space:normal; text-align:left; }
+.scheduleEditDay {
+  min-height:2.75rem;
+  margin-top:auto;
+  padding:.5rem .65rem;
+  border:1px solid #49705e;
+  border-radius:.35rem;
+  background:#fff;
+  color:#184333;
+  font-size:.82rem;
+  font-weight:700;
+  line-height:1.25;
+  cursor:pointer;
+}
+.scheduleEditDay:hover:not(:disabled) { background:#e5f0e9; }
+.scheduleEditDay:focus-visible { outline:2px solid #184333; outline-offset:2px; }
+.scheduleEditDay:disabled { background:#eceeea; color:#4b5750; border-color:#b7c1ba; cursor:wait; }
 .scheduleExceptions button { display:flex; justify-content:space-between; gap:1rem; width:100%; padding:1rem; border:1px solid var(--admin-line); background:#f8f5ee; color:inherit; text-align:left; cursor:pointer; }
 .scheduleExceptions button span { color:#66736c; }.scheduleActions { display:flex; flex-wrap:wrap; gap:.7rem; margin-top:1.5rem; }
 .scheduleImpact { margin-top:1.5rem; padding:1.25rem; border:1px solid #c7ad76; background:#faf6e8; }.scheduleImpact h3 { margin:0 0 .5rem; font:400 1.5rem Georgia,serif; }.scheduleImpact p { line-height:1.5; }
