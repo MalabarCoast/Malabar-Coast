@@ -67,8 +67,8 @@ function CompassMark() {
   );
 }
 
-export function HomeExperience({content, menuItems, dailySpecials, promotions, bookingSettings, schedule, tableAvailability}: {content: HomeCmsContent; menuItems: MenuItem[]; dailySpecials: DailySpecial[]; promotions: Promotion[]; bookingSettings: BookingSettings; schedule: RestaurantSchedule; tableAvailability: ResolvedServiceAvailability}) {
-  const [introActive, setIntroActive] = useState(true);
+export function HomeExperience({content, menuItems, dailySpecials, promotions, bookingSettings, schedule, tableAvailability, activeCampaignTitle}: {content: HomeCmsContent; menuItems: MenuItem[]; dailySpecials: DailySpecial[]; promotions: Promotion[]; bookingSettings: BookingSettings | null; schedule: RestaurantSchedule | null; tableAvailability: ResolvedServiceAvailability | null; activeCampaignTitle?: string}) {
+  const [introActive, setIntroActive] = useState(false);
   const [heroFooterRevealed, setHeroFooterRevealed] = useState(false);
   const latitude = content.coordinates?.latitude ?? site.geo.latitude;
   const longitude = content.coordinates?.longitude ?? site.geo.longitude;
@@ -191,7 +191,7 @@ export function HomeExperience({content, menuItems, dailySpecials, promotions, b
               {content.heroText || "Tandoor fire, fragrant biriyani, rich curries and Malabar coastal flavours, served with a full bar in the heart of Holytown."}
             </p>
             <div className="heroActions">
-              <Link href={content.heroPrimaryLink?.href || "/menu"}>{content.heroPrimaryLink?.label || "Explore the menu"} <span aria-hidden="true">↗</span></Link>
+              <Link href={!content.heroPrimaryLink || content.heroPrimaryLink.href === "/menu" ? "/menu#manifest-title" : content.heroPrimaryLink.href}>{!content.heroPrimaryLink || content.heroPrimaryLink.href === "/menu" ? "View menu & order" : content.heroPrimaryLink.label} <span aria-hidden="true">↗</span></Link>
               <Link href={content.heroSecondaryLink?.href || "/book-a-table"}>{content.heroSecondaryLink?.label || "Book your table"} <span aria-hidden="true">→</span></Link>
               <Link href={content.heroTertiaryLink?.href || "/hall"}>{content.heroTertiaryLink?.label || "Book the private hall"} <span aria-hidden="true">↗</span></Link>
             </div>
@@ -223,6 +223,7 @@ export function HomeExperience({content, menuItems, dailySpecials, promotions, b
         <div className="homeOverviewLead">
           <h2 id="home-overview-title">{content.overviewHeading || <>What is<br />Malabar Coast?</>}</h2>
           <div>
+            <p>Malabar Coast is an Indian restaurant and bar at 33 Main Street in Holytown, near Motherwell, North Lanarkshire. Join us for a meal, book a table online or order food for collection and local delivery.</p>
             {(content.overviewText ? content.overviewText.split(/\n\s*\n/) : [...malabarCoastIntroduction]).map((paragraph)=><p key={paragraph}>{paragraph}</p>)}
             <Link href="/faq">Restaurant questions answered <span aria-hidden="true">↗</span></Link>
             <Link href="/hall">Discover the private hall <span aria-hidden="true">↗</span></Link>
@@ -231,19 +232,19 @@ export function HomeExperience({content, menuItems, dailySpecials, promotions, b
         <dl className="homeOverviewFacts">
           <div><dt>Cuisine &amp; bar</dt><dd>Indian tandoor dishes, curries, biriyani and Malabar coastal cooking</dd></div>
           <div><dt>Good to know</dt><dd>Vegetarian choices; ask about vegan and allergen needs</dd></div>
-          <div><dt>Ways to enjoy</dt><dd>Dine in, collect or order delivery</dd></div>
+          <div><dt>Ways to enjoy</dt><dd>Dine in, <Link href="/takeaway">order Indian takeaway for collection or delivery</Link></dd></div>
           <div><dt>Catering &amp; events</dt><dd>Tailored catering for private celebrations in our flexible hall</dd></div>
         </dl>
       </section>
 
       <HomeSignatures items={menuItems} specials={dailySpecials} featuredDishes={content.featuredDishes} eyebrow={content.menuEyebrow} heading={content.menuHeading} introduction={content.menuText} />
-      <OpeningHours schedule={schedule}/>
+      {schedule && <OpeningHours schedule={schedule}/>}
 
       <section className="homeBooking" id="book-your-table" aria-labelledby="home-booking-title">
         <div className="homeBookingIntro">
           <span>Book your table · Holytown</span>
-          <h2 id="home-booking-title">A seat in<br />the story.</h2>
-          <p>Choose your date, arrival time and party size right here. We check live capacity and the restaurant calendar before your table is confirmed.</p>
+          <h2 id="home-booking-title">Book a table<br />in Holytown.</h2>
+          <p>Choose your date, arrival time and party size. We check live capacity and the restaurant calendar before your table is confirmed.</p>
           <nav aria-label="Book your table and explore">
             <Link href="/menu">Browse the menu <span aria-hidden="true">↗</span></Link>
             <Link href="/offers">See current offers <span aria-hidden="true">↗</span></Link>
@@ -251,7 +252,10 @@ export function HomeExperience({content, menuItems, dailySpecials, promotions, b
             <Link href="/book-a-table">Open the full booking page <span aria-hidden="true">→</span></Link>
           </nav>
         </div>
-        <div className="homeBookingForm"><TableBookingForm settings={bookingSettings} schedule={schedule} availability={tableAvailability} compact /></div>
+        <div className="homeBookingForm">
+          {activeCampaignTitle && <div className="homeBookingCampaign"><h3>{activeCampaignTitle}</h3><p>Planning a special-day visit? See its available dates and booking details.</p><Link href="/book-a-table">Special-day bookings <span aria-hidden="true">→</span></Link>{bookingSettings && schedule && tableAvailability && <p>For a regular table, use the form below.</p>}</div>}
+          {bookingSettings && schedule && tableAvailability ? <TableBookingForm settings={bookingSettings} schedule={schedule} availability={tableAvailability} compact /> : <div className="homeBookingCampaign"><h3>Check table availability</h3><p>Live booking details are temporarily unavailable. Please try the booking page again shortly.</p><Link href="/book-a-table">Open booking page <span aria-hidden="true">→</span></Link></div>}
+        </div>
       </section>
 
       <HomeStoryScroll />

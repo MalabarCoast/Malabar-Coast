@@ -13,7 +13,7 @@ import {getMenuContent} from "@/sanity/lib/menu";
 import {foodOfMalabarContent, ourRestaurantsContent} from "../lib/brand-content";
 
 const fallbackMetadata: Metadata = {
-  title: "Restaurant in Holytown",
+  title: "Indian Restaurant in Holytown, Motherwell",
   description:
     "Indian tandoor cooking, curries, biriyani, Malabar coastal dishes and warm hospitality at Malabar Coast Cuisine & Bar in Holytown.",
   alternates: { canonical: "/restaurant" },
@@ -79,7 +79,7 @@ const signatures = [
 ];
 
 export default async function RestaurantPage() {
-  const [cmsPage, {items: currentMenuItems}, schedule] = await Promise.all([getMarketingPage("restaurant"), getMenuContent(), getRestaurantSchedule()]);
+  const [cmsPage, {items: currentMenuItems}, schedule] = await Promise.all([getMarketingPage("restaurant"), getMenuContent(), getRestaurantSchedule().catch(() => null)]);
   const foodSection = getPageSection(cmsPage, "restaurant-food");
   const restaurantsSection = getPageSection(cmsPage, "restaurant-restaurants");
   const restaurantsParagraphs = portableTextToPlainText(restaurantsSection?.body).split(/\n\s*\n/).filter(Boolean);
@@ -130,7 +130,7 @@ export default async function RestaurantPage() {
         <Reveal delay={120}><span>Service</span><strong>Lunch &amp; dinner</strong></Reveal>
         <Reveal delay={180}><span>Events</span><strong>Private hall &amp; catering</strong></Reveal>
       </section>
-      <OpeningHours schedule={schedule}/>
+      {schedule && <OpeningHours schedule={schedule}/>}
 
       <section className="restaurantGallery" aria-labelledby="restaurant-gallery-title">
         <div className="restaurantGalleryHeading">
@@ -263,6 +263,7 @@ export default async function RestaurantPage() {
           <div className="locationActions">
             <a href={site.maps.directionsUrl} target="_blank" rel="noreferrer">Get directions <span>↗</span></a>
             <Link href="/book-a-table">Book a table <span>→</span></Link>
+            <Link href="/takeaway">Order for collection or delivery <span>→</span></Link>
           </div>
         </Reveal>
       </section>

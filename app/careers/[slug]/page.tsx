@@ -3,8 +3,9 @@ import Link from "next/link";
 import {notFound} from "next/navigation";
 import {JsonLd} from "../../components/json-ld";
 import {getCareerBySlug} from "../../lib/career-store";
-import {careerApplicationMailto, careerPayLabel} from "../../lib/careers";
-import {absoluteUrl} from "../../lib/site";
+import {careerApplicationMailto, careerPayLabel, isPublicCareer} from "../../lib/careers";
+import {absoluteUrl, site} from "../../lib/site";
+import {zonedDateTimeToDate} from "../../lib/service-availability";
 
 export const dynamic = "force-dynamic";
 
@@ -12,12 +13,8 @@ function lines(value: string) {
   return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 }
 
-function todayInLondon() {
-  return new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/London"}).format(new Date());
-}
-
 function publishedAndOpen(job: Awaited<ReturnType<typeof getCareerBySlug>>) {
-  return Boolean(job && job.status === "published" && (!job.closingDate || job.closingDate >= todayInLondon()));
+  return Boolean(job && isPublicCareer(job));
 }
 
 function schemaEmploymentType(value: string) {
@@ -57,19 +54,19 @@ export default async function CareerDetailPage({params}: {params: Promise<{slug:
     "@type": "JobPosting",
     "@id": `${absoluteUrl(`/careers/${slug}`)}#job`,
     title: job.title,
-    description: [job.summary, job.responsibilities, job.skills, job.benefits].filter(Boolean).join("\n\n"),
+    description: [job.summary, job.responsibilities, job.skills, job.benefits, job.hours ? `Working hours: ${job.hours}` : "", pay].filter(Boolean).map((value) => `<p>${value.replace(/[&<>]/g, (character) => ({"&":"&amp;", "<":"&lt;", ">":"&gt;"}[character]!)).replace(/\r?\n/g, "<br>")}</p>`).join(""),
     identifier: {"@type": "PropertyValue", name: "Malabar Coast", value: job.id},
     datePosted: job.createdAt,
-    validThrough: job.closingDate ? `${job.closingDate}T23:59:59+01:00` : undefined,
+    validThrough: job.closingDate ? new Date(zonedDateTimeToDate(`${job.closingDate}T23:59`, "Europe/London").getTime() + 59_000).toISOString() : undefined,
     employmentType: schemaEmploymentType(job.employmentType),
     directApply: true,
     url: absoluteUrl(`/careers/${slug}`),
-    hiringOrganization: {"@type": "Organization", name: "Malabar Coast", sameAs: absoluteUrl("/")},
-    jobLocation: {"@type": "Place", address: {"@type": "PostalAddress", streetAddress: "33 Main Street", addressLocality: "Holytown", addressRegion: "North Lanarkshire", postalCode: "ML1 4TH", addressCountry: "GB"}},
+    hiringOrganization: {"@type": "Organization", name: "Malabar Coast", sameAs: absoluteUrl("/"), logo: absoluteUrl("/malabar.png")},
+    jobLocation: {"@type": "Place", address: {"@type": "PostalAddress", ...site.address}},
     ...(salaryMin !== null || salaryMax !== null ? {baseSalary: {
       "@type": "MonetaryAmount",
       currency: job.salaryCurrency || "GBP",
-      value: {"@type": "QuantitativeValue", minValue: salaryMin ?? salaryMax, maxValue: salaryMax ?? salaryMin, unitText: job.salaryUnit || "HOUR"},
+      value: {"@type": "QuantitativeValue", minValue: salaryMin ?? undefined, maxValue: salaryMax ?? undefined, unitText: job.salaryUnit || "HOUR"},
     }} : {}),
   };
   const breadcrumbSchema = {

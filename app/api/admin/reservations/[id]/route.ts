@@ -16,8 +16,16 @@ export async function GET(_request: Request, {params}: {params: Promise<{id: str
   return reservation ? noStoreJson({reservation}) : noStoreJson({error: "Reservation not found"}, {status: 404});
 }
 export async function POST(request: Request, {params}: {params: Promise<{id: string}>}) {
+  let returnView = "";
+  const returnToRegister = (update: string) => {
+    const url = new URL("/admin/reservations", configuredSiteOrigin(request));
+    url.searchParams.set("update", update);
+    if (returnView === "calendar") url.searchParams.set("review", "calendar");
+    return NextResponse.redirect(url, 303);
+  };
   try {
   const form = await readLimitedFormData(request, 32_000);
+  returnView = String(form.get("returnView") || "");
   const action = String(form.get("action") || "update");
   if (!["update", "delete", "resend-cancellation", "resend-decision"].includes(action)) return new NextResponse("Invalid action", {status: 400});
   const permission = action === "delete" ? "reservations:delete" : "reservations:write";
@@ -39,14 +47,14 @@ export async function POST(request: Request, {params}: {params: Promise<{id: str
     const updated = previous ? await updateReservationFromAdmin(id, validateAdminReservation(Object.fromEntries(form), settings), session.userId) : null;
     if (updated && previous?.status !== "cancelled" && updated.status === "cancelled") {
       const delivered = await notifyReservationCancellation(updated).catch(() => false);
-      return NextResponse.redirect(new URL(`/admin/reservations?update=${delivered ? "cancelled" : "email-failed"}`, configuredSiteOrigin(request)), 303);
+      return returnToRegister(delivered ? "cancelled" : "email-failed");
     }
-    return NextResponse.redirect(new URL(`/admin/reservations?update=${updated ? "success" : "rejected"}`, configuredSiteOrigin(request)), 303);
+    return returnToRegister(updated ? "success" : "rejected");
   } catch (error) {
     const update = error instanceof BookingValidationError ? "invalid" : error instanceof Error && error.message.includes("CAPACITY_EXCEEDED") ? "capacity" : error instanceof Error && error.message.includes("BOOKING_CHANGED") ? "stale" : "rejected";
-    return NextResponse.redirect(new URL(`/admin/reservations?update=${update}`, configuredSiteOrigin(request)), 303);
+    return returnToRegister(update);
   }
   } catch {
-    return NextResponse.redirect(new URL("/admin/reservations?update=rejected", configuredSiteOrigin(request)), 303);
+    return returnToRegister("rejected");
   }
 }

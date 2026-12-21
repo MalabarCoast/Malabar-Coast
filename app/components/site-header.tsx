@@ -16,6 +16,7 @@ const fallbackNavigationDescriptions: Record<string, string> = {
   "/hall": "Celebrate, gather and enquire about the private event space",
   "/faq": "Helpful answers before you visit",
   "/checkout": "Review your basket and continue",
+  "/takeaway": "Order Indian food for collection or local delivery",
 };
 
 export function SiteHeader({settings}: {settings: SiteSettings}) {
@@ -101,7 +102,7 @@ export function SiteHeader({settings}: {settings: SiteSettings}) {
   return (
     <>
       <header className={`nav siteHeader ${navMinimal ? "navMinimal" : ""}`} aria-label="Primary navigation">
-        <div className="headerPrimaryActions" inert={navMinimal}>
+        <div className="headerPrimaryActions">
           <Link className="bookButton" href="/book-a-table">
             <span className="bookButtonLabel">Book your table</span>
             <span className="bookButtonMobile" aria-hidden="true">Book</span>
@@ -114,7 +115,7 @@ export function SiteHeader({settings}: {settings: SiteSettings}) {
           <Image src="/malabar.png" alt={settings.logo.alt} width={2384} height={2403} priority />
         </Link>
 
-        <div className="headerActions" inert={navMinimal}>
+        <div className="headerActions">
           <button className="cartButton" type="button" onClick={openCart} aria-label={`Open order, ${itemCount} items`}>
             <span>Order</span><b aria-live="polite">{hydrated ? itemCount : 0}</b>
           </button>

@@ -1,6 +1,7 @@
 import {randomBytes} from "node:crypto";
 import {mkdir, readFile, rename, writeFile} from "node:fs/promises";
 import path from "node:path";
+import {cache} from "react";
 import {careerSlug, type CareerOpportunity} from "./careers";
 import {isSupabaseServerConfigured, supabaseServerRequest, supabaseServerRpc} from "./supabase/server";
 
@@ -15,9 +16,10 @@ export async function listCareers(): Promise<CareerOpportunity[]> {
   return (await readLocal()).filter((item) => !item.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function getCareerBySlug(slug: string) {
+export const getCareerBySlug = cache(async (slug: string) => {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return undefined;
   return (await listCareers()).find((job) => careerSlug(job) === slug);
-}
+});
 
 export async function saveCareer(input: Omit<CareerOpportunity, "id" | "createdAt" | "updatedAt">, actorUserId: string, existingId?: string) {
   const now = new Date().toISOString();

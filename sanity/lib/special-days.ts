@@ -168,11 +168,14 @@ export async function getSpecialDayCampaign(slug: string, fresh = false): Promis
   }
 }
 
-export async function getLiveSpecialDayCampaigns(): Promise<Array<{slug: string; updatedAt: string}>> {
+export async function getLiveSpecialDayCampaigns(): Promise<Array<{slug: string; title: string; updatedAt: string}>> {
   const client = getSanityClient()
   if (!client) return []
   try {
-    return await client.fetch(liveSpecialDayCampaignsQuery, {}, {next: {revalidate: 300, tags: ['sanity-special-days']}}) as Array<{slug: string; updatedAt: string}>
+    const candidates = await client.fetch(liveSpecialDayCampaignsQuery, {}, {next: {revalidate: 60, tags: ['sanity-special-days']}}) as SpecialDayCampaign[]
+    // Use the same validation as the detail route in one catalogue query.
+    const campaigns = candidates.map(normaliseCampaign).filter((campaign): campaign is SpecialDayCampaign => Boolean(campaign && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(campaign.slug) && isCampaignLive(campaign) && !campaign.seo?.noIndex && Number.isFinite(Date.parse(campaign._updatedAt))))
+    return campaigns.filter((campaign, index, all) => all.findIndex((other) => other.slug === campaign.slug) === index).map((campaign) => ({slug: campaign.slug, title: campaign.title, updatedAt: campaign._updatedAt}))
   } catch {
     return []
   }

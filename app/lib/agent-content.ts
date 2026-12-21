@@ -12,6 +12,8 @@ Canonical site: ${site.url}
 
 - [Home](${absoluteUrl("/")}): Restaurant overview, signature dishes and location.
 - [Menu](${absoluteUrl("/menu")}): Current dishes, prices, allergens, dietary markers and ordering controls.
+- [Indian takeaway and delivery](${absoluteUrl("/takeaway")}): Collection location, order availability, featured dishes and online ordering.
+- [Book a table](${absoluteUrl("/book-a-table")}): Table reservations with live restaurant calendar and capacity checks.
 - [Restaurant](${absoluteUrl("/restaurant")}): Dining-room story, practical location and directions.
 - [Private hall](${absoluteUrl("/hall")}): Verified photographs and details of the restaurant's private event space, bar and stage.
 - [Careers](${absoluteUrl("/careers")}): Current published job opportunities and application details.
@@ -23,7 +25,7 @@ Canonical site: ${site.url}
 
 - Name: Malabar Coast
 - Category: Indian restaurant and bar
-- Address: 33 Main Street, Holytown, North Lanarkshire, ML1 4TH, United Kingdom
+- Address: 33 Main Street, Holytown, Motherwell, North Lanarkshire, ML1 4TH, United Kingdom
 - Cuisine: Indian, North Indian, South Indian, tandoori, Kerala and seafood
 - Service shown on this site: dine in, collection, delivery and private-event catering by enquiry
 - Regular closure: usually closed Mondays; a dated calendar exception can open a particular Monday. Check the current restaurant calendar for exact availability.

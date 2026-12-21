@@ -31,6 +31,12 @@ function supabaseConnectSources() {
 // reflected-script gap while older clients still receive a usable application.
 export default function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname.toLowerCase();
+  if ((request.method === "GET" || request.method === "HEAD") && pathname === "/payments-payments") {
+    const destination = request.nextUrl.clone();
+    destination.pathname = "/payments";
+    return NextResponse.redirect(destination, 308);
+  }
+  if (pathname === "/$" || pathname === "/%24") return goneResponse();
   if (legacyWordPressPathPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)) || request.nextUrl.searchParams.has("wc-ajax")) {
     return goneResponse();
   }
