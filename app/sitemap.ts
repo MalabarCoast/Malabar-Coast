@@ -1,8 +1,8 @@
 import type {MetadataRoute} from "next";
 import {listCareers} from "./lib/career-store";
-import {careerSlug} from "./lib/careers";
+import {careerSlug, isPublicCareer} from "./lib/careers";
 import {absoluteUrl, pageLastUpdated} from "./lib/site";
-import {getLiveSpecialDayCampaigns} from "@/sanity/lib/special-days";
+import {getLiveSpecialDayCampaigns, getActiveBookingCampaign} from "@/sanity/lib/special-days";
 
 const updated = (path: keyof typeof pageLastUpdated) => new Date(`${pageLastUpdated[path]}T00:00:00.000Z`);
 
@@ -24,16 +24,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {url: absoluteUrl("/privacy"), lastModified: updated("/privacy"), changeFrequency: "yearly", priority: .3},
   ];
 
-  try {
-    const today = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/London"}).format(new Date());
-    const [careerRecords, specialDayCampaigns] = await Promise.all([listCareers(), getLiveSpecialDayCampaigns()]);
-    const careers: MetadataRoute.Sitemap = careerRecords
-      .filter((job) => job.status === "published" && (!job.closingDate || job.closingDate >= today))
-      .map((job) => ({url: absoluteUrl(`/careers/${careerSlug(job)}`), lastModified: new Date(job.updatedAt), changeFrequency: "weekly" as const, priority: .65}));
-    const specialDays: MetadataRoute.Sitemap = specialDayCampaigns.map((campaign) => ({url: absoluteUrl(`/special-days/${campaign.slug}`), lastModified: new Date(campaign.updatedAt), changeFrequency: "weekly" as const, priority: .85}));
-    return [...pages, ...specialDays, ...careers];
-  } catch (error) {
-    console.error("Career sitemap entries could not be loaded; returning the public page sitemap.", error instanceof Error ? error.name : "UnknownError");
-    return pages;
-  }
+  const today = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/London"}).format(new Date());
+  const [careerRecords, specialDayCampaigns, activeCampaign] = await Promise.all([
+    listCareers().catch(() => {console.warn("Career sitemap entries unavailable."); return []; }),
+    getLiveSpecialDayCampaigns(),
+    getActiveBookingCampaign(),
+  ]);
+  const careers: MetadataRoute.Sitemap = careerRecords
+    .filter((job) => isPublicCareer(job, today))
+    .map((job) => ({url: absoluteUrl(`/careers/${careerSlug(job)}`), lastModified: Number.isFinite(Date.parse(job.updatedAt)) ? new Date(job.updatedAt) : undefined}));
+  const specialDays: MetadataRoute.Sitemap = specialDayCampaigns.filter((campaign) => campaign.slug !== activeCampaign?.slug).map((campaign) => ({url: absoluteUrl(`/special-days/${campaign.slug}`), lastModified: new Date(campaign.updatedAt)}));
+  const booking = pages.find((page) => page.url === absoluteUrl("/book-a-table"));
+  if (booking && activeCampaign && Number.isFinite(Date.parse(activeCampaign._updatedAt))) booking.lastModified = new Date(activeCampaign._updatedAt);
+  const publicPages = activeCampaign?.seo?.noIndex ? pages.filter((page) => page.url !== absoluteUrl("/book-a-table")) : pages;
+  return [...publicPages, ...specialDays, ...careers].filter((page, index, all) => all.findIndex((other) => other.url === page.url) === index);
 }

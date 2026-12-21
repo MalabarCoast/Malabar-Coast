@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {Fragment} from "react";
 import type { SiteSettings } from "@/sanity/lib/site";
+import {getLiveSpecialDayCampaigns, getActiveBookingCampaign} from "@/sanity/lib/special-days";
 
 function SocialIcon({platform}: {platform: string}) {
   const name = platform.toLocaleLowerCase("en-GB");
@@ -16,8 +17,9 @@ function SocialIcon({platform}: {platform: string}) {
   );
 }
 
-export function SiteFooter({settings}: {settings: SiteSettings}) {
+export async function SiteFooter({settings}: {settings: SiteSettings}) {
   const currentYear = new Date().getFullYear();
+  const [campaigns, activeCampaign] = await Promise.all([getLiveSpecialDayCampaigns(), getActiveBookingCampaign()]);
 
   return (
     <footer className="siteFooter" aria-label={`${settings.restaurantName} footer`}>
@@ -40,7 +42,8 @@ export function SiteFooter({settings}: {settings: SiteSettings}) {
           {settings.primaryNavigation.filter((link) => link.href !== "/checkout").map((link) => (
             <Link href={link.href} key={`${link.href}-${link.label}`} target={link.openInNewTab ? "_blank" : undefined} rel={link.openInNewTab ? "noreferrer" : undefined}>{link.label} <span aria-hidden="true">↗</span></Link>
           ))}
-          <Link href="/careers">Careers <span aria-hidden="true">↗</span></Link>
+          {!settings.primaryNavigation.some((link) => link.href === "/careers") && <Link href="/careers">Careers <span aria-hidden="true">↗</span></Link>}
+          {campaigns.map((campaign) => <Link key={campaign.slug} href={campaign.slug === activeCampaign?.slug ? "/book-a-table" : `/special-days/${campaign.slug}`}>{campaign.title} <span aria-hidden="true">↗</span></Link>)}
         </nav>
 
         <address className="siteFooterAddress">

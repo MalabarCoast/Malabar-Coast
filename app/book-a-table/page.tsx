@@ -17,11 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!campaign) return getMarketingPageMetadata("book-a-table", "/book-a-table", fallbackMetadata);
   const sharingImage = campaign.seo?.image || campaign.desktopHero;
   return {
-    title: campaign.seo?.title || campaign.title,
+    title: `Book a Table in Holytown – ${campaign.seo?.title || campaign.title}`,
     description: campaign.seo?.description || campaign.heroText,
     alternates: {canonical: "/book-a-table"},
     robots: campaign.seo?.noIndex ? {index: false, follow: true} : undefined,
-    openGraph: {title: campaign.seo?.title || campaign.title, description: campaign.seo?.description || campaign.heroText, images: [{url: sharingImage.url, alt: sharingImage.alt}]},
+    openGraph: {url: "/book-a-table", title: campaign.seo?.title || campaign.title, description: campaign.seo?.description || campaign.heroText, images: [{url: sharingImage.url, alt: sharingImage.alt}]},
   };
 }
 

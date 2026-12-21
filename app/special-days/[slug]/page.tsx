@@ -2,7 +2,7 @@ import type {Metadata} from 'next'
 import {notFound} from 'next/navigation'
 import {getBookingSettings} from '../../lib/booking-store'
 import {getRestaurantSchedule} from '../../lib/schedule-store'
-import {isCampaignLive, getSpecialDayCampaign} from '@/sanity/lib/special-days'
+import {isCampaignLive, getSpecialDayCampaign, getActiveBookingCampaign} from '@/sanity/lib/special-days'
 import {SpecialDayBookingExperience} from '../../christmas-booking/christmas-booking-experience'
 import {getServiceAvailability} from '../../lib/service-availability-store'
 import {publicServiceAvailability} from '../../lib/service-availability'
@@ -11,15 +11,16 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({params}: {params: Promise<{slug: string}>}): Promise<Metadata> {
   const {slug} = await params
-  const campaign = await getSpecialDayCampaign(slug)
+  const [campaign, activeCampaign] = await Promise.all([getSpecialDayCampaign(slug), getActiveBookingCampaign()])
   if (!campaign || !isCampaignLive(campaign)) return {title: 'Special booking page', robots: {index: false, follow: false}}
   const sharingImage = campaign.seo?.image || campaign.desktopHero
+  const canonical = campaign.slug === activeCampaign?.slug ? '/book-a-table' : `/special-days/${campaign.slug}`
   return {
     title: campaign.seo?.title || campaign.title,
     description: campaign.seo?.description || campaign.heroText,
-    alternates: {canonical: `/special-days/${campaign.slug}`},
+    alternates: {canonical},
     robots: campaign.seo?.noIndex ? {index: false, follow: true} : undefined,
-    openGraph: {title: campaign.seo?.title || campaign.title, description: campaign.seo?.description || campaign.heroText, images: [{url: sharingImage.url, alt: sharingImage.alt}]},
+    openGraph: {url: canonical, title: campaign.seo?.title || campaign.title, description: campaign.seo?.description || campaign.heroText, images: [{url: sharingImage.url, alt: sharingImage.alt}]},
   }
 }
 

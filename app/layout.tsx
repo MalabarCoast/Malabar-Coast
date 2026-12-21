@@ -126,7 +126,7 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-function globalSchema(settings: Awaited<ReturnType<typeof getSiteSettings>>, schedule: RestaurantSchedule) {
+function globalSchema(settings: Awaited<ReturnType<typeof getSiteSettings>>, schedule: RestaurantSchedule | null) {
   const address = {
     streetAddress: settings.address.streetAddress,
     addressLocality: settings.address.locality,
@@ -134,13 +134,13 @@ function globalSchema(settings: Awaited<ReturnType<typeof getSiteSettings>>, sch
     postalCode: settings.address.postalCode,
     addressCountry: settings.address.country,
   };
-  const openingHoursSpecification = schedule.weekly.flatMap((hours, index) => hours.closed ? [] : servicePeriods(hours).map((period) => ({
+  const openingHoursSpecification = (schedule?.weekly ?? []).flatMap((hours, index) => hours.closed ? [] : servicePeriods(hours).map((period) => ({
     "@type": "OpeningHoursSpecification",
     dayOfWeek: `https://schema.org/${dayNames[index]}`,
     opens: period.opens,
     closes: period.closes,
   })));
-  const specialOpeningHoursSpecification = schedule.exceptions.flatMap((exception) => exception.mode === "closed" ? [{
+  const specialOpeningHoursSpecification = (schedule?.exceptions ?? []).flatMap((exception) => exception.mode === "closed" ? [{
     "@type": "OpeningHoursSpecification",
     validFrom: exception.date,
     validThrough: exception.date,
@@ -222,7 +222,10 @@ function globalSchema(settings: Awaited<ReturnType<typeof getSiteSettings>>, sch
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [{items: currentMenuItems}, siteSettings, schedule] = await Promise.all([getMenuContent(), getSiteSettings(), getRestaurantSchedule()]);
+  const [{items: currentMenuItems}, siteSettings, schedule] = await Promise.all([getMenuContent(), getSiteSettings(), getRestaurantSchedule().catch(() => {
+    console.warn("Opening calendar unavailable for site-wide structured data.");
+    return null;
+  })]);
   return (
     <html lang="en">
       <body>

@@ -2,7 +2,10 @@ const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
 
 function resolveSiteUrl() {
   try {
-    return new URL(configuredSiteUrl || "https://www.malabarcoast.co.uk").origin;
+    const url = new URL(configuredSiteUrl || "https://www.malabarcoast.co.uk");
+    // Match the production domain's permanent HTTPS and www redirects.
+    if (["malabarcoast.co.uk", "www.malabarcoast.co.uk"].includes(url.hostname)) return "https://www.malabarcoast.co.uk";
+    return url.origin;
   } catch {
     return "https://www.malabarcoast.co.uk";
   }

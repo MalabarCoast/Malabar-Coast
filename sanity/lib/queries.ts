@@ -274,9 +274,7 @@ export const bookingExperienceSettingsQuery = defineQuery(`*[_id == "bookingExpe
   }
 }`);
 
-export const specialDayCampaignQuery = defineQuery(`*[
-  _type == "specialDayCampaign" && slug.current == $slug
-][0] {
+const specialDayCampaignProjection = /* groq */ `{
   _id,
   _updatedAt,
   title,
@@ -348,7 +346,11 @@ export const specialDayCampaignQuery = defineQuery(`*[
     noIndex,
     image {alt, "url": asset->url, "dimensions": asset->metadata.dimensions}
   }
-}`);
+}`;
+
+export const specialDayCampaignQuery = defineQuery(`*[
+  _type == "specialDayCampaign" && slug.current == $slug
+][0] ${specialDayCampaignProjection}`);
 
 export const liveSpecialDayCampaignsQuery = defineQuery(`*[
   _type == "specialDayCampaign" &&
@@ -356,7 +358,7 @@ export const liveSpecialDayCampaignsQuery = defineQuery(`*[
   seo.noIndex != true &&
   (!defined(startsAt) || startsAt <= now()) &&
   (!defined(endsAt) || endsAt >= now())
-] | order(_updatedAt desc) {"slug": slug.current, "updatedAt": _updatedAt}`);
+] | order(_updatedAt desc) ${specialDayCampaignProjection}`);
 
 export const activeDailySpecialsQuery = defineQuery(`
   *[

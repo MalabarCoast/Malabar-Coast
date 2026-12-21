@@ -1,7 +1,7 @@
 import type {Metadata} from "next";
 import Link from "next/link";
 import {listCareers} from "../lib/career-store";
-import {careerPayLabel, careerSlug} from "../lib/careers";
+import {careerPayLabel, careerSlug, isPublicCareer} from "../lib/careers";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default async function CareersPage() {
   const today = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/London"}).format(new Date());
-  const jobs = (await listCareers()).filter((item) => item.status === "published" && (!item.closingDate || item.closingDate >= today));
+  const jobs = (await listCareers()).filter((item) => isPublicCareer(item, today));
 
   return <main className="careersPage">
     <header className="careersHero">

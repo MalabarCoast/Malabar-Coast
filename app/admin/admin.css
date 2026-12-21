@@ -400,6 +400,16 @@ body:has(.adminShell) { margin: 0; background: #f2efe7; }
 .adminAlertControlButtons button:disabled { opacity: .6; cursor: wait; }
 .adminAlertWarning { color: #8f241b; font-weight: bold; }
 .adminAlertWarning a { text-decoration: underline; }
+.adminCalendarReviewAlert { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1rem; padding:1rem 1.25rem; border:1px solid #b97046; border-radius:.45rem; background:#fff3e8; color:#6e3217; text-decoration:none; }
+.adminCalendarReviewAlert > span:first-child { display:grid; gap:.35rem; flex:1 1 18rem; }
+.adminCalendarReviewAlert strong { font-size:1rem; }
+.adminCalendarReviewAlert > span:first-child > span { font-size:.85rem; line-height:1.5; }
+.adminCalendarReviewAction { display:inline-flex; align-items:center; gap:.5rem; min-height:2.75rem; padding:.55rem .8rem; border-radius:.3rem; background:#733617; color:#fff; font-size:.8rem; font-weight:700; }
+.adminCalendarReviewAlert:hover .adminCalendarReviewAction { background:#50230f; }
+.adminCalendarReviewAlert:focus-visible { outline:2px solid #733617; outline-offset:3px; }
+.adminCalendarReviewIntro { display:flex; gap:1rem; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; margin-bottom:1rem; }
+.adminCalendarReviewIntro p { flex:1 1 18rem; margin:0; line-height:1.5; }
+.adminCalendarConflict { display:grid; gap:.25rem; margin-top:.5rem; padding:.45rem .55rem; border-radius:.25rem; background:#fff3e8; color:#6e3217; font-size:.76rem; line-height:1.4; white-space:normal; }
 .adminNotifications { display: grid; gap: .55rem; }
 .adminNotification { padding: 1rem; border: 1px solid rgba(183,144,63,.55); border-radius: .45rem; background: #fffdf7; color: var(--admin-ink); box-shadow: 0 1rem 2.5rem rgba(0,0,0,.2); pointer-events: auto; animation: adminNoticeIn .28s ease-out both; }
 .adminNotification > span { color: var(--admin-brass); font-size: .52rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
