@@ -5,9 +5,9 @@ import { absoluteUrl, pageLastUpdated } from "../lib/site";
 import { getMenuContent } from "@/sanity/lib/menu";
 
 const fallbackMetadata: Metadata = {
-  title: "Indian Menu",
+  title: "Indian Menu & Online Food Orders in Holytown",
   description:
-    "Explore Malabar Coast's Indian menu in Holytown, with tandoor dishes, curries, biriyani, Malabar seafood, vegetarian choices and published food prices.",
+    "Browse Indian curries, tandoori dishes, biriyani and Kerala specialities at Malabar Coast in Holytown, Motherwell. View prices and order food online.",
   alternates: { canonical: "/menu" },
   openGraph: {
     type: "website",
@@ -20,8 +20,10 @@ const fallbackMetadata: Metadata = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const {page} = await getMenuContent();
-  const title = page.seo?.title || fallbackMetadata.title;
-  const description = page.seo?.description || fallbackMetadata.description;
+  // The original seeded metadata predates online ordering. Preserve subsequent custom copy.
+  const title = page.seo?.title && page.seo.title !== "Indian Cuisine & Bar Menu in Holytown" ? page.seo.title : fallbackMetadata.title;
+  const description = page.seo?.description && page.seo.description !== "Explore tandoori chicken, chicken tikka, biriyani, curries, vegetarian dishes, Malabar coastal specialities and desserts at Malabar Coast." ? page.seo.description : fallbackMetadata.description;
+  const image = page.seo?.image?.url;
   return {
     ...fallbackMetadata,
     title,
@@ -33,6 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: typeof description === "string" ? description : undefined,
       images: page.seo?.image?.url ? [{url: page.seo.image.url, alt: page.seo.image.alt || "Malabar Coast menu"}] : fallbackMetadata.openGraph?.images,
     },
+    twitter: {card: "summary_large_image", title: typeof title === "string" ? title : undefined, description: description || undefined, images: [image || "/og/menu.png"]},
   };
 }
 
@@ -56,7 +59,7 @@ export default async function MenuLayout({ children }: Readonly<{ children: Reac
     inLanguage: "en-GB",
     dateModified: pageLastUpdated["/menu"],
     mainEntityOfPage: absoluteUrl("/menu"),
-    hasMenuSection: categories.map((category) => ({
+    hasMenuSection: categories.filter((category) => items.some((item) => item.category === category.slug)).map((category) => ({
       "@type": "MenuSection",
       name: category.title,
       description: category.description,

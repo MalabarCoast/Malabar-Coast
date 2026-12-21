@@ -16,11 +16,11 @@ export const site = {
   legalName: "Malabar Coast",
   url: resolveSiteUrl(),
   description:
-    "Malabar Coast is an Indian restaurant and bar in Holytown, Scotland, serving tandoor dishes, curries, biriyani, vegetarian plates and Malabar coastal specialities.",
+    "Indian restaurant and bar in Holytown near Motherwell. Enjoy Kerala coastal cuisine, curries, tandoori dishes and biriyani. Book a table or order takeaway online.",
   shortDescription: "Indian Cuisine & Bar, from tandoor fire to the Malabar coast.",
   cuisine: ["Indian", "North Indian", "South Indian", "Tandoori", "Kerala", "Seafood"],
   priceRange: "££",
-  lastUpdated: "2026-09-29",
+  lastUpdated: "2026-12-21",
   address: {
     streetAddress: "33 Main Street",
     addressLocality: "Holytown",
@@ -39,12 +39,13 @@ export const site = {
 } as const;
 
 export const pageLastUpdated = {
-  "/": "2026-09-29",
-  "/menu": "2026-09-29",
+  "/": "2026-12-21",
+  "/menu": "2026-12-21",
+  "/takeaway": "2026-12-21",
   "/offers": "2026-08-16",
   "/book-a-table": "2026-09-14",
   "/special-days": "2026-09-21",
-  "/restaurant": "2026-09-17",
+  "/restaurant": "2026-12-21",
   "/hall": "2026-09-17",
   "/careers": "2026-09-17",
   "/story": "2026-09-17",

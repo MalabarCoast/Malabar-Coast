@@ -78,7 +78,7 @@ export function HomeSignatures({items, specials, featuredDishes, eyebrow, headin
                 {dish.description && <span>{dish.description}</span>}
                 <div className="homeSignatureOrder">
                   <strong>{formatPrice(dish.pricePence)}</strong>
-                  {dish.onlineOrdering && <AddToOrder id={dish.id} compact />}
+                  {dish.available && dish.onlineOrdering && <AddToOrder id={dish.id} compact />}
                 </div>
               </div>
             </article>

@@ -61,6 +61,7 @@ export const fallbackSiteSettings: SiteSettings = {
   primaryNavigation: [
     {label: "Our story", href: "/story"},
     {label: "The menu", href: "/menu"},
+    {label: "Takeaway & delivery", href: "/takeaway"},
     {label: "Offers", href: "/offers"},
     {label: "Book a table", href: "/book-a-table"},
     {label: "Our restaurant", href: "/restaurant"},
@@ -121,7 +122,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       mapEmbedUrl: sanitiseGoogleMapsEmbedUrl(settings.mapEmbedUrl),
       logo: fallbackSiteSettings.logo,
       lightLogo: fallbackSiteSettings.lightLogo,
-      primaryNavigation: navigationWithBooking,
+      primaryNavigation: navigationWithBooking.some((link) => link.href === "/takeaway") ? navigationWithBooking : [...navigationWithBooking.slice(0, 3), {label: "Takeaway & delivery", href: "/takeaway"}, ...navigationWithBooking.slice(3)],
       footerNavigation: safeFooterNavigation.length ? safeFooterNavigation : fallbackSiteSettings.footerNavigation,
       socialLinks: settings.socialLinks?.length ? settings.socialLinks : fallbackSiteSettings.socialLinks,
     };

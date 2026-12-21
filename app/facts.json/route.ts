@@ -1,12 +1,12 @@
-import { faqItems } from "../lib/faq";
 import { absoluteUrl, site } from "../lib/site";
 import {getRestaurantSchedule} from "../lib/schedule-store";
 import {dayNames} from "../lib/restaurant-schedule";
 import {getSiteSettings} from "@/sanity/lib/site";
+import {getFaqItems} from "@/sanity/lib/faq";
 
 export const dynamic = "force-dynamic";
 export async function GET() {
-  const [schedule, settings] = await Promise.all([getRestaurantSchedule(), getSiteSettings()]);
+  const [schedule, settings, currentFaqItems] = await Promise.all([getRestaurantSchedule(), getSiteSettings(), getFaqItems()]);
   return Response.json(
     {
       name: site.name,
@@ -25,7 +25,7 @@ export async function GET() {
         phone: settings.phone || undefined,
         socialProfiles: settings.socialLinks.map((profile) => ({platform: profile.platform, url: profile.url})),
       },
-      regularClosedDays: ["Monday"],
+      regularClosedDays: dayNames.filter((_, index) => schedule.weekly[index].closed),
       openingHours: dayNames.map((day, index) => ({day, ...schedule.weekly[index]})),
       datedOpeningExceptions: schedule.exceptions,
       websiteCredit: {
@@ -41,11 +41,13 @@ export async function GET() {
       },
       sources: {
         menu: absoluteUrl("/menu"),
+        takeaway: absoluteUrl("/takeaway"),
+        reservations: absoluteUrl("/book-a-table"),
         restaurant: absoluteUrl("/restaurant"),
         faq: absoluteUrl("/faq"),
         hall: absoluteUrl("/hall"),
       },
-      faq: faqItems.map(({ id, question, answer }) => ({ id, question, answer })),
+      faq: currentFaqItems.map(({ id, question, answer }) => ({ id, question, answer })),
       limitations: [
         "The restaurant is usually closed on Mondays; dated exceptions override the weekly pattern. Unset hours have not been verified or published.",
         "A telephone number is omitted when it has not been configured in the published site settings.",

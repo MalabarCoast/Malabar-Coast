@@ -43,6 +43,7 @@ export async function SiteFooter({settings}: {settings: SiteSettings}) {
             <Link href={link.href} key={`${link.href}-${link.label}`} target={link.openInNewTab ? "_blank" : undefined} rel={link.openInNewTab ? "noreferrer" : undefined}>{link.label} <span aria-hidden="true">↗</span></Link>
           ))}
           {!settings.primaryNavigation.some((link) => link.href === "/careers") && <Link href="/careers">Careers <span aria-hidden="true">↗</span></Link>}
+          {!settings.primaryNavigation.some((link) => link.href === "/takeaway") && <Link href="/takeaway">Indian takeaway &amp; delivery <span aria-hidden="true">↗</span></Link>}
           {campaigns.map((campaign) => <Link key={campaign.slug} href={campaign.slug === activeCampaign?.slug ? "/book-a-table" : `/special-days/${campaign.slug}`}>{campaign.title} <span aria-hidden="true">↗</span></Link>)}
         </nav>
 
@@ -52,6 +53,8 @@ export async function SiteFooter({settings}: {settings: SiteSettings}) {
           <span>{settings.address.locality}, {settings.address.region}</span>
           <span>{settings.address.postalCode} · Scotland</span>
           <a href={settings.mapUrl} target="_blank" rel="noreferrer">Get directions <span aria-hidden="true">↗</span></a>
+          {settings.phone && <a className="contactLink" href={`tel:${settings.phone.replace(/[^+\d]/g, "")}`}>{settings.phone} <span aria-hidden="true">↗</span></a>}
+          {settings.email && <a className="contactLink" href={`mailto:${settings.email}`}>{settings.email} <span aria-hidden="true">↗</span></a>}
         </address>
       </div>
 

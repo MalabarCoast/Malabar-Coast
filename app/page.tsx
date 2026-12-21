@@ -10,10 +10,13 @@ import {getRestaurantSchedule} from "./lib/schedule-store";
 import {getServiceAvailability} from "./lib/service-availability-store";
 import {publicServiceAvailability} from "./lib/service-availability";
 import {getActivePromotions} from "@/sanity/lib/promotions";
+import {site} from "./lib/site";
+import {getActiveBookingCampaign} from "@/sanity/lib/special-days";
 
+const homeTitle = "Malabar Coast | Indian Restaurant in Holytown, Motherwell";
 const fallbackMetadata: Metadata = {
-  title: "Malabar Coast UK | Indian Restaurant & Bar in Holytown",
-  description: "Malabar Coast serves Indian tandoor dishes, curries, biriyani and coastal specialities in Holytown, Scotland.",
+  title: {absolute: homeTitle},
+  description: site.description,
   alternates: {canonical: "/"},
 };
 
@@ -25,16 +28,17 @@ export async function generateMetadata() {
     description: fallbackMetadata.description,
     openGraph: {
       ...metadata.openGraph,
-      title: fallbackMetadata.title,
+      title: homeTitle,
       description: fallbackMetadata.description,
     },
+    twitter: {...metadata.twitter, card: "summary_large_image", title: homeTitle, description: site.description},
   };
 }
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [page, {items: menuItems}, testimonials, dailySpecials, promotions, bookingSettings, siteSettings, schedule, serviceAvailability] = await Promise.all([getMarketingPage("home"), getMenuContent(), getTestimonials(), getActiveDailySpecials(), getActivePromotions(), getBookingSettings(), getSiteSettings(), getRestaurantSchedule(), getServiceAvailability()]);
+  const [page, {items: menuItems}, testimonials, dailySpecials, promotions, bookingSettings, siteSettings, schedule, serviceAvailability, activeCampaign] = await Promise.all([getMarketingPage("home"), getMenuContent(), getTestimonials(), getActiveDailySpecials(), getActivePromotions(), getBookingSettings().catch(() => null), getSiteSettings(), getRestaurantSchedule().catch(() => null), getServiceAvailability().catch(() => null), getActiveBookingCampaign()]);
   const overview = getPageSection(page, "home-overview");
   const menu = getPageSection(page, "home-menu");
   const reservations = getPageSection(page, "home-reservations");
@@ -64,5 +68,5 @@ export default async function HomePage() {
     establishedDate: siteSettings.establishedDate,
     testimonials,
   } : {};
-  return <HomeExperience content={content} menuItems={menuItems} dailySpecials={dailySpecials} promotions={promotions} bookingSettings={bookingSettings} schedule={schedule} tableAvailability={publicServiceAvailability(serviceAvailability).table} />;
+  return <HomeExperience content={content} menuItems={menuItems} dailySpecials={dailySpecials} promotions={promotions} bookingSettings={bookingSettings} schedule={schedule} tableAvailability={serviceAvailability ? publicServiceAvailability(serviceAvailability).table : null} activeCampaignTitle={activeCampaign?.title} />;
 }

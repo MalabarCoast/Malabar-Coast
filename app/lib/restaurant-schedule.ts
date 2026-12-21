@@ -38,6 +38,15 @@ export function servicePeriods(hours: Pick<DayHours, "opens" | "closes" | "secon
   ].filter((period) => isValidHours(period.opens, period.closes));
 }
 
+export function continuousServicePeriods(hours: DayHours) {
+  return servicePeriods(hours).reduce<{opens: string; closes: string}[]>((periods, period) => {
+    const previous = periods.at(-1);
+    if (previous?.closes === period.opens) previous.closes = period.closes;
+    else periods.push({...period});
+    return periods;
+  }, []);
+}
+
 export function isValidServiceHours(hours: Pick<DayHours, "opens" | "closes" | "secondOpens" | "secondCloses">, allowBlank = false) {
   const firstBlank = !hours.opens && !hours.closes;
   const secondBlank = !hours.secondOpens && !hours.secondCloses;
@@ -70,12 +79,7 @@ export function isWithinSchedule(schedule: RestaurantSchedule, date: string, tim
   const [hours, minutes] = time.split(":").map(Number);
   const requestedEnd = hours * 60 + minutes + durationMinutes;
   // Adjacent services are continuous opening: a sitting may cross their boundary.
-  const windows = periods.reduce<{opens: string; closes: string}[]>((all, period) => {
-    const previous = all.at(-1);
-    if (previous?.closes === period.opens) previous.closes = period.closes;
-    else all.push({...period});
-    return all;
-  }, []);
+  const windows = continuousServicePeriods(day);
   return windows.some((period) => {
     if (time < period.opens || time >= period.closes) return false;
     const [endHours, endMinutes] = period.closes.split(":").map(Number);

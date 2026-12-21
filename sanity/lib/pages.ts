@@ -1,6 +1,6 @@
 import {getSanityClient} from "./client";
 import type {CmsImage} from "./menu";
-import {marketingPageQuery} from "./queries";
+import {marketingPageQuery, publicPageIndexQuery} from "./queries";
 import type {SiteLink} from "./site";
 import {sanitisePublicLink} from "./links";
 import type {Metadata} from "next";
@@ -99,5 +99,24 @@ export async function getMarketingPageMetadata(pageKey: string, canonical: strin
       url: canonical,
       images: image ? [{url: image, alt: seo?.image?.alt || page?.title || ""}] : fallback.openGraph?.images,
     },
+    twitter: {
+      card: "summary_large_image",
+      title: typeof title === "string" ? title : undefined,
+      description: description || undefined,
+      images: image ? [image] : undefined,
+    },
   };
+}
+
+type PageIndexEntry = {pageKey?: string; _updatedAt?: string; noIndex?: boolean};
+type PublicPageIndex = {marketing: PageIndexEntry[]; legal: PageIndexEntry[]; menu: PageIndexEntry | null; menuChangedAt?: string};
+
+export async function getPublicPageIndex(): Promise<PublicPageIndex> {
+  const empty: PublicPageIndex = {marketing: [], legal: [], menu: null};
+  try {
+    const client = getSanityClient();
+    return client ? await client.fetch<PublicPageIndex>(publicPageIndexQuery, {}, {next: {revalidate: 60, tags: ["sanity-public-index"]}}) : empty;
+  } catch {
+    return empty;
+  }
 }

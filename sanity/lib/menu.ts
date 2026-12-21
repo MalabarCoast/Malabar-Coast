@@ -150,7 +150,7 @@ export async function getMenuContent() {
     const cmsCopy = [cmsPage.eyebrow, cmsPage.headingLineOne, cmsPage.headingLineTwo, cmsPage.introduction, cmsPage.journeyLinkLabel].filter(Boolean).join(" ").toLocaleLowerCase("en-GB");
     const legacyKeralaJourney = /one kerala|explore kerala|six kerala|six regions/.test(cmsCopy);
     const page = legacyKeralaJourney
-      ? {...fallbackMenuPage, seo: {...cmsPage.seo, ...fallbackMenuPage.seo}}
+      ? {...fallbackMenuPage, seo: {...fallbackMenuPage.seo, ...cmsPage.seo}}
       : {...fallbackMenuPage, ...cmsPage};
     const voyageStops = (page.voyageStops || fallbackMenuPage.voyageStops).map((stop) => stop.itemId === "chicken-indian-garlic-chilli-chicken"
       ? fallbackMenuPage.voyageStops.find((fallback) => fallback.itemId === "chicken-chicken-chasni")!

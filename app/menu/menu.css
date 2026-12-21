@@ -70,6 +70,9 @@
 }
 
 .menuPrologueActions { display: flex; gap: .7rem; margin-top: 2.2rem; }
+.menuServiceLinks { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; margin-top: 1.35rem; font-size: .82rem; }
+.menuServiceLinks a { text-decoration: underline; text-underline-offset: .2em; }
+#manifest-title { scroll-margin-top: 7rem; }
 .beginVoyage,.browseMenu {
   display: inline-flex;
   gap: 1.2rem;

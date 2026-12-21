@@ -171,6 +171,14 @@ export const marketingPageQuery = defineQuery(`*[_type == "marketingPage" && pag
   }
 }`);
 
+// Fetch only indexing fields and the latest published menu change for the sitemap.
+export const publicPageIndexQuery = defineQuery(`{
+  "marketing": *[_type == "marketingPage"] {pageKey, _updatedAt, "noIndex": seo.noIndex == true},
+  "legal": *[_type == "legalPage" && count(sections) > 0] {pageKey, _updatedAt, "noIndex": seo.noIndex == true},
+  "menu": *[_id == "menuPage"][0] {_updatedAt, "noIndex": seo.noIndex == true},
+  "menuChangedAt": *[_type in ["menuCategory", "menuItem"]] | order(_updatedAt desc)[0]._updatedAt
+}`);
+
 export const legalPageQuery = defineQuery(`*[_type == "legalPage" && pageKey == $pageKey][0] {
   pageKey,
   title,

@@ -78,13 +78,14 @@ export function MenuExperience({categories, items, page}: {categories: MenuCateg
     <main className="menuPage">
       <section className="menuPrologue" aria-labelledby="menu-title">
         <div className="prologueMap" aria-hidden="true"><span className="mapArc arcOne" /><span className="mapArc arcTwo" /><span className="mapDot dotIndia" /><span className="mapDot dotEurope" /></div>
-        <p className="menuKicker">{page.eyebrow}</p>
+        <p className="menuKicker">{page.eyebrow} · Holytown, Motherwell</p>
         <h1 id="menu-title"><span>{page.headingLineOne}</span><span>{page.headingLineTwo}</span></h1>
         <p className="prologueCopy">{page.introduction}</p>
         <div className="menuPrologueActions">
-          <a className="browseMenu" href="#manifest-title">Browse the full menu <span aria-hidden="true">↓</span></a>
+          <a className="browseMenu" href="#manifest-title">Browse menu &amp; order online <span aria-hidden="true">↓</span></a>
           {voyageStops.length > 0 && <a className="beginVoyage" href="#voyage">Explore the food story <span aria-hidden="true">→</span></a>}
         </div>
+        <p className="menuServiceLinks"><Link href="/takeaway">Takeaway &amp; delivery</Link><span aria-hidden="true">·</span><Link href="/book-a-table">Book a table</Link></p>
         <div className="prologueCoordinates" aria-hidden="true"><span>28.6139° N</span><i /><span>55.8207° N</span></div>
       </section>
 
@@ -102,7 +103,7 @@ export function MenuExperience({categories, items, page}: {categories: MenuCateg
                     <h2>{stop.area}</h2><div className="dishRule" /><p className="courseLabel">{stop.course}</p><h3>{dish.name}</h3>
                     <p className="dishDescription">{stop.description}</p>
                     <div className="dishFooter"><strong>{dish.hidePrice ? dish.priceLabel : formatPrice(dish.pricePence, dish.priceLabel)}</strong><DietaryMarker status={dish.dietaryStatus} compact /><AllergenMarker dish={dish} /></div>
-                    {dish.onlineOrdering && <AddToOrder id={dish.id} />}
+                    {dish.available && dish.onlineOrdering && <AddToOrder id={dish.id} />}
                   </div>
                 </article>
               );

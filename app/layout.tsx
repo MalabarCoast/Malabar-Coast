@@ -14,13 +14,13 @@ import { absoluteUrl, site } from "./lib/site";
 import { getMenuContent } from "@/sanity/lib/menu";
 import { getSiteSettings } from "@/sanity/lib/site";
 import {getRestaurantSchedule} from "./lib/schedule-store";
-import {dayNames, servicePeriods, type RestaurantSchedule} from "./lib/restaurant-schedule";
+import {dayNames, continuousServicePeriods, type RestaurantSchedule} from "./lib/restaurant-schedule";
 
 const fallbackMetadata: Metadata = {
   manifest: "/manifest.webmanifest",
   metadataBase: new URL(site.url),
   title: {
-    default: "Malabar Coast UK | Indian Restaurant & Bar in Holytown",
+    default: "Malabar Coast | Indian Restaurant in Holytown, Motherwell",
     template: "%s | Malabar Coast",
   },
   description: site.description,
@@ -29,23 +29,6 @@ const fallbackMetadata: Metadata = {
   category: "restaurant",
   creator: site.name,
   publisher: site.name,
-  keywords: [
-    "South Indian restaurant Holytown",
-    "Malabar Coast UK",
-    "Malabar Coast Holytown",
-    "Kerala restaurant Holytown",
-    "Indian restaurant North Lanarkshire",
-    "Malabar cuisine Scotland",
-    "South Indian seafood",
-    "tandoori restaurant Holytown",
-    "Indian bar Holytown",
-    "Indian catering Holytown",
-    "Kerala food delivery Holytown",
-    "Southern Indian restaurant Scotland",
-    "private event hall Holytown",
-    "function hall North Lanarkshire",
-    "private dining Holytown",
-  ],
   robots: {
     index: true,
     follow: true,
@@ -62,7 +45,7 @@ const fallbackMetadata: Metadata = {
     locale: "en_GB",
     url: "/",
     siteName: site.name,
-    title: "Malabar Coast UK | Indian Restaurant & Bar in Holytown",
+    title: "Malabar Coast | Indian Restaurant in Holytown, Motherwell",
     description: site.description,
     images: [
       {
@@ -75,7 +58,7 @@ const fallbackMetadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Malabar Coast UK | Indian Restaurant & Bar in Holytown",
+    title: "Malabar Coast | Indian Restaurant in Holytown, Motherwell",
     description: site.shortDescription,
     images: ["/og/home.jpg"],
   },
@@ -93,7 +76,7 @@ const fallbackMetadata: Metadata = {
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
   const seo = settings.defaultSeo;
-  const title = "Malabar Coast UK | Indian Restaurant & Bar in Holytown";
+  const title = "Malabar Coast | Indian Restaurant in Holytown, Motherwell";
   const description = seo?.description || settings.description || site.description;
   const image = seo?.image?.url || "/og/home.jpg";
   return {
@@ -134,19 +117,20 @@ function globalSchema(settings: Awaited<ReturnType<typeof getSiteSettings>>, sch
     postalCode: settings.address.postalCode,
     addressCountry: settings.address.country,
   };
-  const openingHoursSpecification = (schedule?.weekly ?? []).flatMap((hours, index) => hours.closed ? [] : servicePeriods(hours).map((period) => ({
+  const openingHoursSpecification = (schedule?.weekly ?? []).flatMap((hours, index) => (hours.closed ? [{opens: "00:00", closes: "00:00"}] : continuousServicePeriods(hours)).map((period) => ({
     "@type": "OpeningHoursSpecification",
     dayOfWeek: `https://schema.org/${dayNames[index]}`,
     opens: period.opens,
     closes: period.closes,
   })));
-  const specialOpeningHoursSpecification = (schedule?.exceptions ?? []).flatMap((exception) => exception.mode === "closed" ? [{
+  const today = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/London"}).format(new Date());
+  const specialOpeningHoursSpecification = (schedule?.exceptions ?? []).filter((exception) => exception.date >= today).flatMap((exception) => exception.mode === "closed" ? [{
     "@type": "OpeningHoursSpecification",
     validFrom: exception.date,
     validThrough: exception.date,
     opens: "00:00",
     closes: "00:00",
-  }] : servicePeriods(exception).map((period) => ({
+  }] : continuousServicePeriods(exception).map((period) => ({
     "@type": "OpeningHoursSpecification",
     validFrom: exception.date,
     validThrough: exception.date,
@@ -165,22 +149,27 @@ function globalSchema(settings: Awaited<ReturnType<typeof getSiteSettings>>, sch
       url: site.url,
       logo: absoluteUrl("/malabar.png"),
       image: [
-        absoluteUrl("/restaurant/dining-room.png"),
+        absoluteUrl("/Store/6.jpeg"),
+        absoluteUrl("/Store/3.jpeg"),
         absoluteUrl("/menu/calicut-pepper-prawns.png"),
         absoluteUrl("/restaurant/table-for-two.png"),
-        absoluteUrl("/hall/private-event-gathering.png"),
       ],
       description: settings.description,
       slogan: "Indian Cuisine & Bar, from tandoor fire to the Malabar coast.",
       priceRange: site.priceRange,
       servesCuisine: site.cuisine,
-      acceptsReservations: true,
+      acceptsReservations: absoluteUrl("/book-a-table"),
       email: settings.email || settings.reservationEmail || undefined,
       telephone: settings.phone || undefined,
       sameAs: settings.socialLinks.map((profile) => profile.url),
       openingHoursSpecification: openingHoursSpecification.length ? openingHoursSpecification : undefined,
       specialOpeningHoursSpecification: specialOpeningHoursSpecification.length ? specialOpeningHoursSpecification : undefined,
-      hasMenu: absoluteUrl("/menu"),
+      menu: absoluteUrl("/menu"),
+      hasMenu: {"@id": `${absoluteUrl("/menu")}#menu`},
+      potentialAction: [
+        {"@type": "ReserveAction", target: {"@type": "EntryPoint", urlTemplate: absoluteUrl("/book-a-table")}},
+        {"@type": "OrderAction", target: {"@type": "EntryPoint", urlTemplate: absoluteUrl("/takeaway")}},
+      ],
       hasMap: settings.mapUrl,
       address: {
         "@type": "PostalAddress",
@@ -191,7 +180,6 @@ function globalSchema(settings: Awaited<ReturnType<typeof getSiteSettings>>, sch
         latitude: settings.coordinates.latitude,
         longitude: settings.coordinates.longitude,
       },
-      areaServed: ["Holytown", "North Lanarkshire"],
       containsPlace: {
         "@type": "EventVenue",
         "@id": `${absoluteUrl("/hall")}#venue`,
