@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {TestimonialRecord} from "@/sanity/lib/testimonials";
+import {site} from "../lib/site";
 
 const CARD_CYCLE_MS = 4600;
 const CYCLE_RESUME_DELAY_MS = 1100;
@@ -189,7 +190,7 @@ export function HomeTestimonials({records = testimonialRecords}: {records?: read
 
       <footer className="homeTestimonialsFootnote">
         <span><i aria-hidden="true" /> Active leaf</span>
-        <p>Reviews turn automatically. Use the controls to browse at your pace.</p>
+        <p>Reviews turn automatically. Use the controls to browse at your pace. <a href={site.maps.placeUrl} target="_blank" rel="noreferrer">Read or leave a Google review <span aria-hidden="true">↗</span></a></p>
         <time dateTime="2026-07-16">Public ratings checked 16 July 2026</time>
       </footer>
     </section>

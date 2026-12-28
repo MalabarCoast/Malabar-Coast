@@ -11,6 +11,7 @@ import styles from "./christmas-booking.module.css";
 import {useBookingAvailability} from "../components/use-booking-availability";
 import {bookingAttempt, bookingTimeInRange, campaignBookingBounds, initialPartySize, type BookingAttempt} from "../lib/booking-time";
 import type {SpecialDayCampaign} from "@/sanity/lib/special-days";
+import {backgroundImageUrl} from "@/sanity/lib/links";
 import {serviceUnavailableMessage, type ResolvedServiceAvailability} from "../lib/service-availability";
 
 type Confirmation = {
@@ -140,8 +141,8 @@ export function SpecialDayBookingExperience({campaign, settings: initialSettings
     "--campaign-gold": campaign.palette.gold,
     "--campaign-cream": campaign.palette.cream,
     "--campaign-ink": campaign.palette.ink,
-    "--campaign-hero-desktop": cssImage(campaign.desktopHero.url),
-    "--campaign-hero-mobile": cssImage(campaign.mobileHero?.url || campaign.desktopHero.url),
+    "--campaign-hero-desktop": cssImage(backgroundImageUrl(campaign.desktopHero.url, 1920)),
+    "--campaign-hero-mobile": cssImage(backgroundImageUrl(campaign.mobileHero?.url || campaign.desktopHero.url, 1080)),
   };
   const effectLabel = campaign.ambientEffect === "petals" ? "Petals" : "Snow";
   const emblemClass = campaign.emblemStyle === "floral" ? styles.floralMark : campaign.emblemStyle === "classic" ? styles.classicMark : styles.winterMark;
@@ -156,7 +157,7 @@ export function SpecialDayBookingExperience({campaign, settings: initialSettings
         <div className={`${styles.festiveMark} ${emblemClass}`}>
           <span className={styles.logoHat} aria-hidden="true"/>
           <span className={styles.wreath} aria-hidden="true"/>
-          <span className={styles.logoPlate}><Image src="/malabar.png" alt="Malabar Coast" width={2384} height={2403} priority/></span>
+          <span className={styles.logoPlate}><Image src="/malabar.png" alt="Malabar Coast" width={2384} height={2403} sizes="10rem" priority/></span>
           <span className={styles.logoRibbon}>{campaign.logoRibbon}</span>
         </div>
         <div className={styles.heroCopy}>

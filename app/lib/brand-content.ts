@@ -42,3 +42,24 @@ export const ourRestaurantsContent = {
   locationTitle: "Motherwell",
   address: "33 Main Street, Holytown, Motherwell, ML1 4TH",
 } as const;
+
+export const fallbackFeaturedDishes = [
+  {
+    id: "malabar-coast-signature-konju-coconut-fry",
+    image: "/menu/calicut-pepper-prawns.png",
+    alt: "Black pepper tiger prawns with curry leaf and charred lime",
+    note: "From Calicut · Small plate",
+  },
+  {
+    id: "clay-oven-chicken-tikka",
+    image: "/menu/chicken-tikka.png",
+    alt: "Charred chicken tikka with red onion and grilled lemon",
+    note: "From Delhi · Tandoor fire",
+  },
+  {
+    id: "malabar-coast-signature-aattirachi-kurumulak",
+    image: "/menu/cape-malay-lamb.png",
+    alt: "Pepper-spiced lamb with flaky porotta",
+    note: "From the fire · Made for sharing",
+  },
+] as const;

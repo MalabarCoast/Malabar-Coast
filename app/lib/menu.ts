@@ -1,3 +1,6 @@
+import {drinkPriceLabel} from "./menu-format";
+export {drinkPriceLabel, formatAllergenSummary, formatPrice} from "./menu-format";
+
 export type DietaryStatus = "vegan" | "vegetarian" | "nonVegetarian" | "unconfirmed" | "notApplicable";
 
 export type MenuCategory = {
@@ -62,7 +65,9 @@ export const drinkCategorySlugs = new Set([
   "mixers",
 ]);
 
-export const drinkPriceLabel = "Ask the coastal crew";
+// Staff can sell these online one drink at a time from Sanity. Every other drink category is
+// treated as alcohol, so a new beer cannot go on sale because "Contains alcohol" was missed.
+export const orderableDrinkCategorySlugs = new Set(["soft-drinks", "tea-coffee", "mixers"]);
 
 export function formatMenuItemName(name: string, context: {category?: string; menuItemId?: string} = {}) {
   const trimmedName = name.trim();
@@ -579,19 +584,4 @@ export const menuItems: MenuItem[] = definitions.flatMap((category) =>
 
 export function getMenuItem(id: string) {
   return menuItems.find((menuItem) => menuItem.id === id);
-}
-
-export function formatPrice(pence: number | null, fallback = drinkPriceLabel) {
-  if (pence === null) return fallback;
-  return new Intl.NumberFormat("en-GB", {style: "currency", currency: "GBP"}).format(pence / 100);
-}
-
-export function formatAllergenSummary(item: Pick<MenuItem, "allergens" | "allergenReviewStatus">) {
-  if (item.allergenReviewStatus !== "confirmed") return "";
-  const allergens = new Set(item.allergens);
-  return [
-    allergens.has("milk") ? "Dairy" : "",
-    allergens.has("nuts") ? "Nuts" : "",
-    allergens.has("cereals containing gluten") ? "Gluten" : "",
-  ].filter(Boolean).join(" · ");
 }

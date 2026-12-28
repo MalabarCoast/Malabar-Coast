@@ -8,12 +8,12 @@ import { absoluteUrl, formatPublicDate, pageLastUpdated, site } from "../lib/sit
 import {getMarketingPage, getMarketingPageMetadata, getPageSection, portableTextToPlainText} from "@/sanity/lib/pages";
 import {getFaqItems} from "@/sanity/lib/faq";
 import {getServiceAvailability} from "../lib/service-availability-store";
-import {publicServiceAvailability} from "../lib/service-availability";
+import {defaultServiceAvailability, publicServiceAvailability} from "../lib/service-availability";
 
 const fallbackMetadata: Metadata = {
-  title: "Private Event Hall in Holytown",
+  title: "Private Event & Function Hall in Holytown",
   description:
-    "Discover the private event hall and tailored catering service at Malabar Coast in Holytown, with a flexible open floor, built-in bar and raised stage.",
+    "Hire The Kerala Suite, a private event hall at Malabar Coast in Holytown, near Motherwell. Built-in bar, raised stage, flexible floor and catering.",
   keywords: [
     "private event hall Holytown",
     "function hall Holytown",
@@ -138,7 +138,7 @@ const createHallSchema = (hallFaqs: ReadonlyArray<{id: string; question: string;
 });
 
 export default async function HallPage() {
-  const [cmsPage, allFaqs, serviceAvailability] = await Promise.all([getMarketingPage("hall"), getFaqItems(), getServiceAvailability()]);
+  const [cmsPage, allFaqs, serviceAvailability] = await Promise.all([getMarketingPage("hall"), getFaqItems(), getServiceAvailability().catch(() => defaultServiceAvailability)]);
   const cmsHallFaqs = allFaqs.filter((item) => /hall|private|kerala suite/i.test(`${item.category || ""} ${item.question}`));
   const hallFaqs = cmsHallFaqs.length >= 3 ? cmsHallFaqs : fallbackHallFaqs;
   const hallSchema = createHallSchema(hallFaqs);
@@ -165,8 +165,7 @@ export default async function HallPage() {
         />
         <div className="hallHeroShade" />
         <div className="hallHeroCopy">
-          <p>{cmsPage?.eyebrow || "Private gatherings · Holytown"}</p>
-          <h1 id="hall-title">{cmsPage?.heroHeading ? <span>{cmsPage.heroHeading}</span> : <><span>A room</span><span>of your own.</span></>}</h1>
+          <h1 id="hall-title"><span className="heroTopic">{cmsPage?.eyebrow || "Private event & function hall · Holytown"}</span>{cmsPage?.heroHeading ? <span>{cmsPage.heroHeading}</span> : <><span>A room</span><span>of your own.</span></>}</h1>
           <div className="hallHeroActions"><Link href={cmsPage?.heroPrimaryLink?.href || "#hall-enquiry"}>{cmsPage?.heroPrimaryLink?.label || "Start your enquiry"} <span aria-hidden="true">↓</span></Link><Link href={cmsPage?.heroSecondaryLink?.href || "/book-a-table"}>{cmsPage?.heroSecondaryLink?.label || "Book a restaurant table"} <span aria-hidden="true">↗</span></Link></div>
         </div>
         <div className="heroChapterMark"><span>Bar · Stage · Flexible floor</span><i /><span>33 Main Street</span></div>

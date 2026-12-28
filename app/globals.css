@@ -428,6 +428,11 @@ h1 {
 }
 
 h1 span { display: block; }
+/* The descriptive line sits inside the h1 so the heading names the page as well as setting
+   the scene. It keeps the look of the separate eyebrow it replaced. */
+h1 .eyebrow,
+h1 .heroTopic { font-family: "Avenir Next", "Gill Sans", "Trebuchet MS", sans-serif; font-weight: 400; line-height: 1.5; text-transform: uppercase; }
+h1 .heroTopic { margin: 0 0 1.5rem; color: #c89b53; font-size: .62rem; letter-spacing: .25em; }
 h1 .indent { margin-left: clamp(2rem, 10vw, 10rem); color: transparent; -webkit-text-stroke: 1px rgba(242,234,217,.84); }
 
 .storyNote {
@@ -1106,6 +1111,7 @@ h1 .indent { margin-left: clamp(2rem, 10vw, 10rem); color: transparent; -webkit-
 .homeTestimonialsFootnote > span { display: flex; align-items: center; gap: .6rem; }
 .homeTestimonialsFootnote i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--brass); box-shadow: 0 0 1rem rgba(200, 155, 83, .7); }
 .homeTestimonialsFootnote p { margin: 0; text-align: center; }
+.homeTestimonialsFootnote a { color: var(--paper); text-decoration: underline; text-underline-offset: .3em; }
 .homeTestimonialsFootnote time { justify-self: end; color: rgba(242, 234, 217, .34); }
 
 .homeReservations {
@@ -1956,8 +1962,8 @@ h1 .indent { margin-left: clamp(2rem, 10vw, 10rem); color: transparent; -webkit-
 /* Table reservations and hall enquiries */
 .bookingPage { min-height: 100vh; padding-top: 7rem; background: #e9dfca; color: #10201c; }
 .bookingIntro { display: grid; grid-template-columns: .6fr 1.4fr .8fr; gap: clamp(2rem,5vw,6rem); align-items: end; min-height: 32rem; padding: clamp(4rem,8vw,8rem) clamp(1.25rem,6vw,7rem); border-bottom: 1px solid rgba(16,32,28,.2); }
-.bookingIntro > p { align-self: start; margin: 0; color: #8c6028; font-size: .6rem; letter-spacing: .18em; text-transform: uppercase; }
-.bookingIntro h1 { margin: 0; font: 400 clamp(4rem,7.5vw,8rem)/.82 "Bodoni 72",Didot,serif; letter-spacing: -.05em; text-transform: uppercase; }
+.bookingIntro h1 .heroTopic { align-self: start; margin: 0; color: #8c6028; font-size: .6rem; letter-spacing: .18em; }
+.bookingIntro h1 { display: grid; grid-column: 1 / 3; grid-template-columns: .6fr 1.4fr; gap: inherit; align-items: end; align-self: stretch; margin: 0; font: 400 clamp(4rem,7.5vw,8rem)/.82 "Bodoni 72",Didot,serif; letter-spacing: -.05em; text-transform: uppercase; }
 .bookingIntro > span { color: rgba(16,32,28,.66); font: 1rem/1.65 "Iowan Old Style",Georgia,serif; }
 .bookingIntroLinks { display: grid; gap: .4rem; margin-top: 1.5rem; }
 .bookingIntroLinks a { display: flex; min-height: 2.8rem; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid rgba(16,32,28,.25); color: #805621; font: 700 .54rem/1 "Avenir Next",sans-serif; letter-spacing: .1em; text-transform: uppercase; }
@@ -1977,7 +1983,7 @@ h1 .indent { margin-left: clamp(2rem, 10vw, 10rem); color: transparent; -webkit-
 .bookingCampaignNotice > span { max-width:34rem; color:rgba(16,32,28,.66); font:1rem/1.65 "Iowan Old Style",Georgia,serif; }
 .bookingCampaignNotice > a { display:flex; min-height:3.25rem; align-items:center; justify-content:space-between; gap:1rem; margin-top:2rem; border-top:1px solid rgba(16,32,28,.24); border-bottom:1px solid rgba(16,32,28,.24); color:#805621; font-size:.56rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
 .hallEnquiryPanel { width: min(100%,52rem); margin-top: 2.5rem; padding: clamp(1rem,3vw,2.5rem); border: 1px solid rgba(238,229,210,.28); background: #e9dfca; color: #10201c; }
-@media (max-width: 820px) { .bookingIntro { display: block; min-height: 0; }.bookingIntro h1 { margin: 3rem 0 1.5rem; }.bookingWorkspace { grid-template-columns: 1fr; }.hallEnquiryPanel { width: 100%; } }
+@media (max-width: 820px) { .bookingIntro { display: block; min-height: 0; }.bookingIntro h1 { display: block; margin: 0 0 1.5rem; }.bookingIntro h1 .heroTopic { margin-bottom: 3rem; }.bookingWorkspace { grid-template-columns: 1fr; }.hallEnquiryPanel { width: 100%; } }
 @media (max-width: 820px) { .offersHero { display:block; min-height:38rem; padding-top:6rem; }.offersHeroImage { object-position:58% center; }.offersHero h1 { margin:2rem 0 1.5rem; overflow-wrap:anywhere; }.offersHero > span { display:block; max-width:34rem; } }
 @media (max-width: 600px) { .offersHero h1 { max-width:calc(100vw - 2rem); font-size:clamp(2.5rem,11.5vw,2.9rem); overflow-wrap:anywhere; word-break:break-word; } }
 
@@ -2026,6 +2032,8 @@ h1 .indent { margin-left: clamp(2rem, 10vw, 10rem); color: transparent; -webkit-
 .careerDetail section h2 { margin:0 0 .7rem; font:400 clamp(1.55rem,3vw,2rem)/1.1 Georgia,serif; }
 .careerDetail section ul { margin:0; padding-left:1.2rem; color:#40504a; line-height:1.7; }
 .careerDetail section li + li { margin-top:.45rem; }
+.careerDetail .careerRelated { margin:2rem 0 0; }
+.careerRelated p { margin:1rem 0 0; color:#40504a; line-height:1.7; }
 .careerApplyPanel { display:flex; align-items:center; justify-content:space-between; gap:1.25rem; max-width:48rem; margin-top:2rem; padding:1.25rem; border:1px solid #d8d0c1; border-radius:.35rem; background:#fff; }
 .careerApplyPanel h2 { margin:0; font:400 1.45rem/1.2 Georgia,serif; }
 .careerApplicationCopy { max-width:34rem; }

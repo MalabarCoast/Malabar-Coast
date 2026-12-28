@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const privatePathPrefixes = ["/admin", "/order", "/checkout", "/api"];
-const legacyWordPressPathPrefixes = ["/wp-admin", "/wp-content", "/wp-includes", "/wp-login.php"];
+const legacyWordPressPathPrefixes = ["/wp-admin", "/wp-content", "/wp-includes", "/wp-login.php", "/wp-json", "/xmlrpc.php", "/feed", "/comments/feed"];
 
 function goneResponse() {
   return new NextResponse(null, {

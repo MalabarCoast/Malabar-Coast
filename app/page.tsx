@@ -11,6 +11,7 @@ import {getServiceAvailability} from "./lib/service-availability-store";
 import {publicServiceAvailability} from "./lib/service-availability";
 import {getActivePromotions} from "@/sanity/lib/promotions";
 import {site} from "./lib/site";
+import {fallbackFeaturedDishes} from "./lib/brand-content";
 import {getActiveBookingCampaign} from "@/sanity/lib/special-days";
 
 const homeTitle = "Malabar Coast | Indian Restaurant in Holytown, Motherwell";
@@ -68,5 +69,6 @@ export default async function HomePage() {
     establishedDate: siteSettings.establishedDate,
     testimonials,
   } : {};
-  return <HomeExperience content={content} menuItems={menuItems} dailySpecials={dailySpecials} promotions={promotions} bookingSettings={bookingSettings} schedule={schedule} tableAvailability={serviceAvailability ? publicServiceAvailability(serviceAvailability).table : null} activeCampaignTitle={activeCampaign?.title} />;
+  const featuredIds = new Set<string>([...(menu?.featuredDishes ?? []).map((dish) => dish.itemId), ...fallbackFeaturedDishes.map((dish) => dish.id)]);
+  return <HomeExperience content={content} menuItems={menuItems.filter((item) => featuredIds.has(item.id))} dailySpecials={dailySpecials} promotions={promotions} bookingSettings={bookingSettings} schedule={schedule} tableAvailability={serviceAvailability ? publicServiceAvailability(serviceAvailability).table : null} activeCampaignTitle={activeCampaign?.title} />;
 }

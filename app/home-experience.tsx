@@ -136,6 +136,7 @@ export function HomeExperience({content, menuItems, dailySpecials, promotions, b
               alt=""
               width={2384}
               height={2403}
+              sizes="20rem"
               priority
             />
           </div>
@@ -172,17 +173,18 @@ export function HomeExperience({content, menuItems, dailySpecials, promotions, b
       <div className="grain" aria-hidden="true" />
 
       <section className="heroContent" id="top" aria-labelledby="hero-title">
-        <div className="eyebrow">
-          <span>{content.heroEyebrow?.split(" · ")[0] || "Indian Cuisine & Bar"}</span>
-          <i aria-hidden="true" />
-          <span>{content.heroEyebrow?.split(" · ").slice(1).join(" · ") || "Holytown · Scotland"}</span>
-        </div>
-
-        {content.heroHeading ? <h1 id="hero-title"><span>{content.heroHeading}</span></h1> : <h1 id="hero-title">
-          <span>Shaped by sea.</span>
-          <span className="indent">Grounded</span>
-          <span>in land.</span>
-        </h1>}
+        <h1 id="hero-title">
+          <span className="eyebrow">
+            <span>{content.heroEyebrow?.split(" · ")[0] || "Indian Restaurant & Bar"}</span>
+            <i aria-hidden="true" />
+            <span>{content.heroEyebrow?.split(" · ").slice(1).join(" · ") || "Holytown"}</span>
+          </span>
+          {content.heroHeading ? <span>{content.heroHeading}</span> : <>
+            <span>Shaped by sea.</span>
+            <span className="indent">Grounded</span>
+            <span>in land.</span>
+          </>}
+        </h1>
 
         <div className="storyNote">
           <CompassMark />

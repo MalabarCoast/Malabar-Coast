@@ -1,13 +1,19 @@
 import type {Metadata} from "next";
 import Link from "next/link";
 import {listCareers} from "../lib/career-store";
+import {JsonLd} from "../components/json-ld";
 import {careerPayLabel, careerSlug, isPublicCareer} from "../lib/careers";
+import {breadcrumbSchema, site} from "../lib/site";
 
 export const dynamic = "force-dynamic";
+const title = "Restaurant Jobs in Holytown, Motherwell";
+const description = "Browse current jobs at Malabar Coast, an Indian restaurant and bar in Holytown, near Motherwell. Read each role in full and apply by email.";
 export const metadata: Metadata = {
-  title: "Careers",
-  description: "Explore current job opportunities at Malabar Coast Cuisine & Bar in Holytown.",
+  title,
+  description,
   alternates: {canonical: "/careers"},
+  openGraph: {type: "website", siteName: site.name, locale: "en_GB", url: "/careers", title, description, images: ["/og/home.jpg"]},
+  twitter: {card: "summary_large_image", title, description, images: ["/og/home.jpg"]},
 };
 
 export default async function CareersPage() {
@@ -15,11 +21,12 @@ export default async function CareersPage() {
   const jobs = (await listCareers()).filter((item) => isPublicCareer(item, today));
 
   return <main className="careersPage">
+    <JsonLd data={breadcrumbSchema(["Careers", "/careers"])}/>
     <header className="careersHero">
       <div className="careersHeroInner">
         <p>Careers at Malabar Coast</p>
-        <h1>Join our team</h1>
-        <span>Find current restaurant opportunities in Holytown and apply directly by email.</span>
+        <h1>Restaurant jobs in Holytown</h1>
+        <span>Join our team at Malabar Coast, near Motherwell. Find a current role and apply directly by email.</span>
       </div>
     </header>
     <section className="careersBody">

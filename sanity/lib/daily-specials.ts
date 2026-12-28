@@ -61,7 +61,10 @@ function resolveDailySpecial(record: DailySpecialRecord): DailySpecial | null {
 export async function getActiveDailySpecials(): Promise<DailySpecial[]> {
   const now = new Date()
   const restaurantDate = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/London'}).format(now)
-  if (!isWithinSchedule(await getRestaurantSchedule(), restaurantDate)) return []
+  // Specials are an extra on the home and offers pages. Without a calendar, leave them out
+  // rather than fail the whole page.
+  const schedule = await getRestaurantSchedule().catch(() => null)
+  if (!schedule || !isWithinSchedule(schedule, restaurantDate)) return []
   const dayName = new Intl.DateTimeFormat('en-GB', {weekday: 'long', timeZone: 'Europe/London'}).format(now).toLowerCase()
   const client = getSanityClient()
   if (!client) return []

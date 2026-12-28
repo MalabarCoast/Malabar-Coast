@@ -2,12 +2,11 @@
 
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { menuItems as fallbackMenuItems, type MenuItem } from "../lib/menu";
 import { CartDrawer } from "./cart-drawer";
 
-import {normaliseCart, type CartItem} from "../lib/cart-state";
+import {normaliseCart, type CartItem, type CartMenuItem} from "../lib/cart-state";
 export type {CartItem} from "../lib/cart-state";
-export type CartLine = CartItem & { menuItem: MenuItem; lineTotalPence: number };
+export type CartLine = CartItem & { menuItem: CartMenuItem; lineTotalPence: number };
 
 type CartContextValue = {
   items: CartItem[];
@@ -28,7 +27,7 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 const storageKey = "malabar-coast-cart-v1";
 
-function safeStoredCart(catalogue: ReadonlyMap<string, MenuItem>): CartItem[] {
+function safeStoredCart(catalogue: ReadonlyMap<string, CartMenuItem>): CartItem[] {
   try {
     const value = window.localStorage.getItem(storageKey);
     if (!value) return [];
@@ -39,7 +38,7 @@ function safeStoredCart(catalogue: ReadonlyMap<string, MenuItem>): CartItem[] {
   }
 }
 
-export function CartProvider({ children, catalogue = fallbackMenuItems }: { children: React.ReactNode; catalogue?: MenuItem[] }) {
+export function CartProvider({ children, catalogue }: { children: React.ReactNode; catalogue: CartMenuItem[] }) {
   const pathname = usePathname();
   const catalogueById = useMemo(() => new Map(catalogue.map((menuItem) => [menuItem.id, menuItem])), [catalogue]);
   const [items, setItems] = useState<CartItem[]>([]);

@@ -8,14 +8,14 @@ import {getMarketingPage, getMarketingPageMetadata, getPageSection, portableText
 
 const fallbackMetadata: Metadata = {
   title: "Calicut: The First Spice Port",
-  description: "Enter the historic spice port of Calicut, where pepper, monsoon winds and cultures met.",
+  description: "How pepper, monsoon winds and centuries of trade through Calicut (Kozhikode) shaped the food of Kerala's Malabar Coast and our kitchen in Holytown.",
   alternates: { canonical: "/story/calicut" },
   openGraph: {
     type: "article",
     url: "/story/calicut",
     title: "Calicut: The First Spice Port | Malabar Coast",
     description: "How pepper, monsoon winds and cultural exchange shaped the food of the Malabar Coast.",
-    images: ["/story/calicut-spice-port.png"],
+    images: ["/og/calicut.jpg"],
   },
 };
 

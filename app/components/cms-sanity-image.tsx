@@ -8,6 +8,8 @@ const DEFAULT_FALLBACK = "/restaurant/dining-room.png";
 
 function applyFallback(event: SyntheticEvent<HTMLImageElement>, originalUrl: string, localFallback: string) {
   const image = event.currentTarget;
+  // A responsive source list takes precedence over src, so clear it before swapping.
+  image.removeAttribute("srcset");
   if (!image.dataset.fallbackStage && image.src !== originalUrl) {
     image.dataset.fallbackStage = "original";
     image.src = originalUrl;
@@ -44,7 +46,8 @@ export function CmsSanityImage({
     alt={alt}
     fill
     sizes={sizes}
-    unoptimized
+    // The Sanity CDN already resizes its own images. Files from this site still need it.
+    unoptimized={!source.startsWith("/")}
     loading={eager ? "eager" : "lazy"}
     fetchPriority={eager ? "high" : "auto"}
     onError={(event) => applyFallback(event, image.url || fallbackSrc, fallbackSrc)}

@@ -1,7 +1,16 @@
 import type {MenuItem} from "./menu";
 
 export type CartItem = {id: string; quantity: number; note?: string};
-export function normaliseCart(value: unknown, catalogue: ReadonlyMap<string, MenuItem>): CartItem[] {
+// Every page carries this catalogue to the browser, so it holds only what the basket needs.
+export type CartMenuItem = Pick<MenuItem, "id" | "name" | "description" | "pricePence" | "available" | "onlineOrdering">;
+
+export function cartCatalogue(items: readonly MenuItem[]): CartMenuItem[] {
+  return items
+    .filter((item) => item.available && item.onlineOrdering && item.pricePence !== null)
+    .map(({id, name, description, pricePence, available, onlineOrdering}) => ({id, name, description, pricePence, available, onlineOrdering}));
+}
+
+export function normaliseCart(value: unknown, catalogue: ReadonlyMap<string, CartMenuItem>): CartItem[] {
   if (!Array.isArray(value)) return [];
   const combined = new Map<string, CartItem>();
   let units = 0;
