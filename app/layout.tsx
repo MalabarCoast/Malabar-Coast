@@ -9,6 +9,7 @@ import { SiteFooter } from "./components/site-footer";
 import { SmoothScroll } from "./components/smooth-scroll";
 import { CartProvider } from "./components/cart-provider";
 import {PwaRegistration} from "./components/pwa-registration";
+import {StylesheetRecovery} from "./components/stylesheet-recovery";
 import { JsonLd } from "./components/json-ld";
 import { absoluteUrl, site } from "./lib/site";
 import { getMenuContent } from "@/sanity/lib/menu";
@@ -222,6 +223,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en-GB">
       <body>
+        <StylesheetRecovery />
         <JsonLd data={globalSchema(siteSettings, schedule)} />
         <PwaRegistration />
         <SmoothScroll />
