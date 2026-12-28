@@ -1,6 +1,8 @@
 import {getSanityClient} from "./client";
 import {legalPageQuery} from "./queries";
 import type {Metadata} from "next";
+import {site} from "@/app/lib/site";
+import {sharingImageUrl} from "./links";
 
 export type PortableTextSpan = {
   _key?: string;
@@ -69,11 +71,14 @@ export async function getLegalPageMetadata(pageKey: string, canonical: string, f
     description,
     alternates: {canonical},
     robots: page?.seo?.noIndex ? {index: false, follow: false} : fallback.robots,
-    openGraph: page?.seo?.image?.url ? {
+    openGraph: {
+      type: "website",
+      siteName: site.name,
+      locale: "en_GB",
       title: typeof title === "string" ? title : undefined,
       description: typeof description === "string" ? description : undefined,
       url: canonical,
-      images: [{url: page.seo.image.url, alt: page.seo.image.alt || page.title}],
-    } : fallback.openGraph,
+      images: page?.seo?.image?.url ? [{url: sharingImageUrl(page.seo.image.url), alt: page.seo.image.alt || page.title}] : ["/og/home.jpg"],
+    },
   };
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { formatPrice } from "../lib/menu";
+import { formatPrice } from "../lib/menu-format";
 import { useCart } from "./cart-provider";
 
 export function CartDrawer() {

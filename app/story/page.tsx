@@ -10,7 +10,7 @@ import {ourInspirationContent} from "../lib/brand-content";
 
 const fallbackMetadata: Metadata = {
   title: "Our Story: From Malabar to Scotland",
-  description: "Follow the food story from Calicut's spice ports and Kerala's monsoon landscape to the Malabar Coast table in Holytown, Scotland.",
+  description: "How Kerala's pepper, coconut and monsoon trade routes shaped the Indian cooking we serve at Malabar Coast in Holytown, Scotland.",
   alternates: { canonical: "/story" },
   openGraph: {
     type: "article",

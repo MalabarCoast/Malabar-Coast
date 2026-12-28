@@ -5,7 +5,7 @@ import {getSiteSettings} from "@/sanity/lib/site";
 import {AddToOrder} from "../components/add-to-order";
 import {JsonLd} from "../components/json-ld";
 import {formatPrice} from "../lib/menu";
-import {absoluteUrl} from "../lib/site";
+import {breadcrumbSchema, site} from "../lib/site";
 import {getRestaurantSchedule} from "../lib/schedule-store";
 import {getServiceAvailability} from "../lib/service-availability-store";
 import {publicServiceAvailability, serviceUnavailableMessage} from "../lib/service-availability";
@@ -19,8 +19,8 @@ const fallbackMetadata: Metadata = {
   title,
   description,
   alternates: {canonical: "/takeaway"},
-  openGraph: {type: "website", url: "/takeaway", title, description, images: ["/og/menu.png"]},
-  twitter: {card: "summary_large_image", title, description, images: ["/og/menu.png"]},
+  openGraph: {type: "website", siteName: site.name, locale: "en_GB", url: "/takeaway", title, description, images: ["/og/menu.jpg"]},
+  twitter: {card: "summary_large_image", title, description, images: ["/og/menu.jpg"]},
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -45,10 +45,7 @@ export default async function TakeawayPage() {
   const showAddButtons = Boolean(canOrder && (source === "sanity" || process.env.NODE_ENV !== "production"));
 
   return <main className="takeawayPage">
-    <JsonLd data={{"@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
-      {"@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/")},
-      {"@type": "ListItem", position: 2, name: "Indian takeaway", item: absoluteUrl("/takeaway")},
-    ]}} />
+    <JsonLd data={breadcrumbSchema(["Indian takeaway", "/takeaway"])} />
     <section className="takeawayHero" aria-labelledby="takeaway-title">
       <div>
         <p className="takeawayEyebrow">Malabar Coast · Holytown, Motherwell</p>

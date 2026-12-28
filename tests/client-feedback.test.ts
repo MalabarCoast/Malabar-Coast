@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
+import {drinkCategorySlugs, drinkPriceLabel, formatPrice} from '../app/lib/menu'
+import {cartCatalogue} from '../app/lib/cart-state'
+import {normaliseItem} from '../sanity/lib/menu'
 
 test('Facebook and TikTok are published and special events remain in the side navigation', async () => {
   const [settings, header, footer] = await Promise.all([
@@ -41,7 +44,8 @@ test('drink prices stay hidden and source-backed allergen markers use the D/N/G 
     readFile(new URL('../app/menu/menu-experience.tsx', import.meta.url), 'utf8'),
   ])
   for (const category of ['soft-drinks', 'tea-coffee', 'draught-beer', 'bottled-beer-cider', 'spirits', 'wine', 'mixers']) assert.match(catalogue, new RegExp(category))
-  assert.match(catalogue, /Ask the coastal crew/)
+  assert.equal(drinkPriceLabel, 'Ask the coastal crew')
+  assert.equal(formatPrice(null), 'Ask the coastal crew')
   assert.match(catalogue, /hidePrice: isDrink/)
   assert.match(catalogue, /onlineOrdering: isDrink \? false/)
   assert.match(cmsMenu, /const isDrink = drinkCategorySlugs\.has/)
@@ -51,6 +55,45 @@ test('drink prices stay hidden and source-backed allergen markers use the D/N/G 
   assert.match(experience, /Nuts/)
   assert.match(experience, /Gluten/)
   assert.doesNotMatch(experience, /Allergens: confirmation required/)
+})
+
+test('staff can sell individual soft drinks online while alcohol always stays off', () => {
+  const drink = (fields: Partial<NonNullable<Parameters<typeof normaliseItem>[0]>>) => normaliseItem({
+    id: 'soft-drinks-diet-cola', category: 'soft-drinks', name: 'Diet Cola', pricePence: 250, hidePrice: true, onlineOrdering: false, ...fields,
+  })!
+
+  // Off until switched on, including a new drink where nobody has chosen yet.
+  for (const onlineOrdering of [false, undefined]) {
+    assert.equal(drink({onlineOrdering}).onlineOrdering, false)
+    assert.equal(drink({onlineOrdering}).hidePrice, true)
+    assert.equal(drink({id: 'new-drink', onlineOrdering}).onlineOrdering, false)
+  }
+
+  // Switching one on is enough: it reaches the basket and its price is always visible.
+  for (const category of ['soft-drinks', 'tea-coffee', 'mixers']) {
+    const item = drink({id: 'new-drink', category, onlineOrdering: true})
+    assert.equal(item.onlineOrdering, true)
+    assert.equal(item.hidePrice, false)
+    assert.equal(cartCatalogue([item]).length, 1)
+  }
+
+  // Staff may also show a price without selling the drink online.
+  assert.equal(drink({hidePrice: false}).hidePrice, false)
+  assert.equal(drink({hidePrice: false}).onlineOrdering, false)
+
+  // No price means nothing to sell, and nothing to show.
+  assert.equal(drink({pricePence: undefined, hidePrice: false, onlineOrdering: true}).onlineOrdering, false)
+  assert.equal(drink({pricePence: undefined, hidePrice: false, onlineOrdering: true}).hidePrice, true)
+
+  // Alcohol stays off by category even when "Contains alcohol" was missed, and by flag anywhere.
+  for (const category of ['draught-beer', 'bottled-beer-cider', 'spirits', 'wine']) {
+    assert.ok(drinkCategorySlugs.has(category))
+    const item = drink({id: 'new-beer', category, isAlcoholic: false, hidePrice: false, onlineOrdering: true})
+    assert.equal(item.onlineOrdering, false)
+    assert.equal(item.hidePrice, true)
+  }
+  assert.equal(drink({isAlcoholic: true, onlineOrdering: true}).onlineOrdering, false)
+  assert.equal(drink({isAlcoholic: true, onlineOrdering: true}).pricePence, null)
 })
 
 test('the supplied September menu is mirrored in the fallback and safe CMS sync', async () => {

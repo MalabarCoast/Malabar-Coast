@@ -2,7 +2,9 @@ import type {Metadata} from "next";
 import Link from "next/link";
 import {AddToOrder} from "@/app/components/add-to-order";
 import {CmsSanityImage} from "@/app/components/cms-sanity-image";
+import {JsonLd} from "@/app/components/json-ld";
 import {formatPrice} from "@/app/lib/menu";
+import {breadcrumbSchema} from "@/app/lib/site";
 import {getActiveDailySpecials} from "@/sanity/lib/daily-specials";
 import {getActivePromotions} from "@/sanity/lib/promotions";
 import {getMarketingPage, getMarketingPageMetadata} from "@/sanity/lib/pages";
@@ -10,8 +12,8 @@ import {getMarketingPage, getMarketingPageMetadata} from "@/sanity/lib/pages";
 export const revalidate = 60;
 
 const fallbackMetadata: Metadata = {
-  title: "Offers & Promotions",
-  description: "See the current dining, collection and seasonal offers from Malabar Coast in Holytown.",
+  title: "Indian Restaurant Offers & Specials in Holytown",
+  description: "See current dining offers, kitchen specials and seasonal events at Malabar Coast, an Indian restaurant and bar in Holytown, near Motherwell.",
   alternates: {canonical: "/offers"},
 };
 
@@ -35,6 +37,7 @@ export default async function OffersPage() {
 
   return (
     <main className="offersPage">
+      <JsonLd data={breadcrumbSchema(["Offers & specials", "/offers"])} />
       <header className="offersHero">
         <CmsSanityImage className="offersHeroImage" image={heroImage} width={1920} alt={heroImage.alt} sizes="100vw" eager />
         <div className="offersHeroShade" />

@@ -2,6 +2,8 @@ import Link from "next/link";
 import {Fragment, type ReactNode} from "react";
 import {getLegalPage, type PortableTextBlock, type PortableTextSpan} from "@/sanity/lib/legal";
 import {isSafePublicHref} from "@/sanity/lib/links";
+import {JsonLd} from "./json-ld";
+import {breadcrumbSchema} from "../lib/site";
 
 export type LegalSection = {
   id: string;
@@ -132,8 +134,9 @@ function formatPolicyDate(value: string) {
 
 export async function ManagedLegalPage({pageKey, ...fallback}: LegalPageProps & {pageKey: string}) {
   const page = await getLegalPage(pageKey);
-  if (!page?.sections?.length) return <LegalPage {...fallback} />;
-  return <LegalPage
+  const breadcrumbs = <JsonLd data={breadcrumbSchema([page?.title || fallback.title, `/${pageKey}`])} />;
+  if (!page?.sections?.length) return <>{breadcrumbs}<LegalPage {...fallback} /></>;
+  return <>{breadcrumbs}<LegalPage
     eyebrow={page.eyebrow || fallback.eyebrow}
     title={page.title || fallback.title}
     summary={page.summary || fallback.summary}
@@ -144,5 +147,5 @@ export async function ManagedLegalPage({pageKey, ...fallback}: LegalPageProps & 
       title: section.title,
       content: <PortableContent blocks={section.body} />,
     }))}
-  />;
+  /></>;
 }

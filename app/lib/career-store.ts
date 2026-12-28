@@ -2,7 +2,7 @@ import {randomBytes} from "node:crypto";
 import {mkdir, readFile, rename, writeFile} from "node:fs/promises";
 import path from "node:path";
 import {cache} from "react";
-import {careerSlug, type CareerOpportunity} from "./careers";
+import {careerSlug, isPublicCareer, type CareerOpportunity} from "./careers";
 import {isSupabaseServerConfigured, supabaseServerRequest, supabaseServerRpc} from "./supabase/server";
 
 const localPath = path.join(process.cwd(), ".data", "careers.json");
@@ -16,10 +16,17 @@ export async function listCareers(): Promise<CareerOpportunity[]> {
   return (await readLocal()).filter((item) => !item.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+// One page asks for the list several times: metadata, the role itself and other open roles.
+const careersForPage = cache(listCareers);
+
 export const getCareerBySlug = cache(async (slug: string) => {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return undefined;
-  return (await listCareers()).find((job) => careerSlug(job) === slug);
+  return (await careersForPage()).find((job) => careerSlug(job) === slug);
 });
+
+export async function listOtherOpenCareers(currentId: string) {
+  return (await careersForPage()).filter((job) => job.id !== currentId && isPublicCareer(job));
+}
 
 export async function saveCareer(input: Omit<CareerOpportunity, "id" | "createdAt" | "updatedAt">, actorUserId: string, existingId?: string) {
   const now = new Date().toISOString();

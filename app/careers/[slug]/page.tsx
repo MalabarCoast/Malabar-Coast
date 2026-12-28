@@ -2,9 +2,9 @@ import type {Metadata} from "next";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {JsonLd} from "../../components/json-ld";
-import {getCareerBySlug} from "../../lib/career-store";
-import {careerApplicationMailto, careerPayLabel, isPublicCareer} from "../../lib/careers";
-import {absoluteUrl, site} from "../../lib/site";
+import {getCareerBySlug, listOtherOpenCareers} from "../../lib/career-store";
+import {careerApplicationMailto, careerPayLabel, careerSlug, isPublicCareer} from "../../lib/careers";
+import {absoluteUrl, breadcrumbSchema, metaDescription, site} from "../../lib/site";
 import {zonedDateTimeToDate} from "../../lib/service-availability";
 
 export const dynamic = "force-dynamic";
@@ -31,12 +31,13 @@ export async function generateMetadata({params}: {params: Promise<{slug: string}
   const {slug} = await params;
   const job = await getCareerBySlug(slug);
   if (!publishedAndOpen(job) || !job) return {title: "Role not available", robots: {index: false, follow: false}};
-  const description = job.summary.slice(0, 155);
+  const pay = careerPayLabel(job);
+  const description = metaDescription(`${job.title} job at Malabar Coast in Holytown${pay ? `, ${pay}` : ""}. ${job.summary}`);
   return {
-    title: `${job.title} in ${job.location}`,
+    title: `${job.title} Job in ${job.location}`,
     description,
     alternates: {canonical: `/careers/${slug}`},
-    openGraph: {type: "website", url: `/careers/${slug}`, title: `${job.title} | Malabar Coast Careers`, description, images: ["/restaurant/dining-room.png"]},
+    openGraph: {type: "website", siteName: site.name, locale: "en_GB", url: `/careers/${slug}`, title: `${job.title} | Malabar Coast Careers`, description, images: ["/og/home.jpg"]},
   };
 }
 
@@ -45,6 +46,7 @@ export default async function CareerDetailPage({params}: {params: Promise<{slug:
   const job = await getCareerBySlug(slug);
   if (!publishedAndOpen(job) || !job) notFound();
 
+  const otherRoles = await listOtherOpenCareers(job.id);
   const salaryMin = job.salaryMin ?? null;
   const salaryMax = job.salaryMax ?? null;
   const pay = careerPayLabel(job);
@@ -59,7 +61,6 @@ export default async function CareerDetailPage({params}: {params: Promise<{slug:
     datePosted: job.createdAt,
     validThrough: job.closingDate ? new Date(zonedDateTimeToDate(`${job.closingDate}T23:59`, "Europe/London").getTime() + 59_000).toISOString() : undefined,
     employmentType: schemaEmploymentType(job.employmentType),
-    directApply: true,
     url: absoluteUrl(`/careers/${slug}`),
     hiringOrganization: {"@type": "Organization", name: "Malabar Coast", sameAs: absoluteUrl("/"), logo: absoluteUrl("/malabar.png")},
     jobLocation: {"@type": "Place", address: {"@type": "PostalAddress", ...site.address}},
@@ -69,24 +70,19 @@ export default async function CareerDetailPage({params}: {params: Promise<{slug:
       value: {"@type": "QuantitativeValue", minValue: salaryMin ?? undefined, maxValue: salaryMax ?? undefined, unitText: job.salaryUnit || "HOUR"},
     }} : {}),
   };
-  const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {"@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/")},
-      {"@type": "ListItem", position: 2, name: "Careers", item: absoluteUrl("/careers")},
-      {"@type": "ListItem", position: 3, name: job.title, item: absoluteUrl(`/careers/${slug}`)},
-    ],
-  };
 
   return <main className="careersPage careerDetailPage">
-    <JsonLd data={[jobSchema, breadcrumbSchema]}/>
+    <JsonLd data={[jobSchema, breadcrumbSchema(["Careers", "/careers"], [job.title, `/careers/${slug}`])]}/>
     <header className="careersHero careerDetailHero"><div className="careersHeroInner"><Link className="careerBack" href="/careers">← All opportunities</Link><p>{job.team || "Malabar Coast team"}</p><h1>{job.title}</h1><ul className="careerMeta" aria-label="Role details"><li>{job.location}</li><li>{job.employmentType}</li>{pay && <li>{pay}</li>}{job.hours && <li>{job.hours}</li>}</ul><span>{job.summary}</span><a className="careerApply" href={applicationHref}>Apply by email <span aria-hidden="true">↗</span></a></div></header>
     <article className="careerDetail">
       {job.responsibilities && <section><h2>What you&apos;ll do</h2><ul>{lines(job.responsibilities).map((line) => <li key={line}>{line}</li>)}</ul></section>}
       <section><h2>What we&apos;re looking for</h2><ul>{lines(job.skills).map((line) => <li key={line}>{line}</li>)}</ul></section>
       {job.benefits && <section><h2>What we offer</h2><ul>{lines(job.benefits).map((line) => <li key={line}>{line}</li>)}</ul></section>}
       <footer className="careerApplyPanel"><div className="careerApplicationCopy"><h2>How to apply</h2><p>Attach your CV and include your full name, phone number, current location, availability or notice period, and a short note about your relevant experience.</p>{job.closingDate && <p>Applications close on {job.closingDate}.</p>}<small>Please do not email passport, bank or other sensitive documents at this stage.</small></div><a className="careerApply" href={applicationHref}>Open application email <span aria-hidden="true">↗</span></a></footer>
+      <section className="careerRelated"><h2>{otherRoles.length ? "Other open roles" : "About the restaurant"}</h2>
+        {otherRoles.length > 0 && <ul>{otherRoles.map((role) => <li key={role.id}><Link className="careerTextLink" href={`/careers/${careerSlug(role)}`}>{role.title}</Link> · {role.employmentType}</li>)}</ul>}
+        <p>See <Link className="careerTextLink" href="/restaurant">where you would be working</Link> or <Link className="careerTextLink" href="/menu">the menu you would be serving</Link>.</p>
+      </section>
     </article>
   </main>;
 }

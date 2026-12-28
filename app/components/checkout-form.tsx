@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
-import { formatPrice } from "../lib/menu";
+import { formatPrice } from "../lib/menu-format";
 import type { FulfilmentMethod } from "../lib/orders";
 import { isWithinSchedule, regularClosureNotice, scheduleNotice, type RestaurantSchedule } from "../lib/restaurant-schedule";
 import {

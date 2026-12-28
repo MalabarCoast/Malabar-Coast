@@ -2,31 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { formatPrice, type MenuItem } from "../lib/menu";
+import type { MenuItem } from "../lib/menu";
+import { formatPrice } from "../lib/menu-format";
+import { fallbackFeaturedDishes } from "../lib/brand-content";
 import { AddToOrder } from "./add-to-order";
 import type {DailySpecial} from "@/sanity/lib/daily-specials";
 import type {MarketingSection} from "@/sanity/lib/pages";
-
-const fallbackFeaturedDishes = [
-  {
-    id: "malabar-coast-signature-konju-coconut-fry",
-    image: "/menu/calicut-pepper-prawns.png",
-    alt: "Black pepper tiger prawns with curry leaf and charred lime",
-    note: "From Calicut · Small plate",
-  },
-  {
-    id: "clay-oven-chicken-tikka",
-    image: "/menu/chicken-tikka.png",
-    alt: "Charred chicken tikka with red onion and grilled lemon",
-    note: "From Delhi · Tandoor fire",
-  },
-  {
-    id: "malabar-coast-signature-aattirachi-kurumulak",
-    image: "/menu/cape-malay-lamb.png",
-    alt: "Pepper-spiced lamb with flaky porotta",
-    note: "From the fire · Made for sharing",
-  },
-] as const;
 
 type FeaturedDish = NonNullable<MarketingSection["featuredDishes"]>[number];
 

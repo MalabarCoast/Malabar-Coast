@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {Fragment, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import type {MenuCategory, MenuItem} from "../lib/menu";
-import {formatAllergenSummary, formatPrice} from "../lib/menu";
+import {formatAllergenSummary, formatPrice} from "../lib/menu-format";
 import type {MenuPageContent} from "@/sanity/lib/menu";
 import {AddToOrder} from "../components/add-to-order";
 import {DietaryMarker} from "../components/dietary-marker";
@@ -78,8 +78,7 @@ export function MenuExperience({categories, items, page}: {categories: MenuCateg
     <main className="menuPage">
       <section className="menuPrologue" aria-labelledby="menu-title">
         <div className="prologueMap" aria-hidden="true"><span className="mapArc arcOne" /><span className="mapArc arcTwo" /><span className="mapDot dotIndia" /><span className="mapDot dotEurope" /></div>
-        <p className="menuKicker">{page.eyebrow} · Holytown, Motherwell</p>
-        <h1 id="menu-title"><span>{page.headingLineOne}</span><span>{page.headingLineTwo}</span></h1>
+        <h1 id="menu-title"><span className="heroTopic">{page.eyebrow} · Holytown, Motherwell</span><span>{page.headingLineOne}</span><span>{page.headingLineTwo}</span></h1>
         <p className="prologueCopy">{page.introduction}</p>
         <div className="menuPrologueActions">
           <a className="browseMenu" href="#manifest-title">Browse menu &amp; order online <span aria-hidden="true">↓</span></a>
@@ -166,7 +165,7 @@ export function MenuExperience({categories, items, page}: {categories: MenuCateg
         <div className="dietaryKey"><DietaryMarker status="vegan" /><DietaryMarker status="vegetarian" /><DietaryMarker status="nonVegetarian" /><DietaryMarker status="unconfirmed" /></div>
       </section>
 
-      <footer className="menuFooter"><div><p>End of the chart</p><h2>Arrive hungry.</h2></div><div className="menuFooterActions"><Link href="/checkout">Review your order <span aria-hidden="true">→</span></Link><Link href="/book-a-table">Book your table <span aria-hidden="true">↗</span></Link><Link href="/hall">Reserve the private hall <span aria-hidden="true">↗</span></Link></div><small>33 Main Street · Holytown · ML1 4TH</small></footer>
+      <footer className="menuFooter"><div><p>End of the chart</p><h2>Arrive hungry.</h2></div><div className="menuFooterActions"><Link href="/checkout" rel="nofollow">Review your order <span aria-hidden="true">→</span></Link><Link href="/book-a-table">Book your table <span aria-hidden="true">↗</span></Link><Link href="/hall">Reserve the private hall <span aria-hidden="true">↗</span></Link></div><small>33 Main Street · Holytown · ML1 4TH</small></footer>
     </main>
   );
 }

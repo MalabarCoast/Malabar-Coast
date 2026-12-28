@@ -10,13 +10,13 @@ const updated = (path: keyof typeof pageLastUpdated) => new Date(`${pageLastUpda
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
-    {url: absoluteUrl("/"), lastModified: updated("/"), changeFrequency: "weekly", priority: 1},
+    {url: absoluteUrl("/"), lastModified: updated("/"), changeFrequency: "weekly", priority: 1, images: [absoluteUrl("/og/home.jpg")]},
     {url: absoluteUrl("/menu"), lastModified: updated("/menu"), changeFrequency: "weekly", priority: .95},
     {url: absoluteUrl("/takeaway"), lastModified: updated("/takeaway")},
     {url: absoluteUrl("/offers"), lastModified: updated("/offers"), changeFrequency: "daily", priority: .9},
     {url: absoluteUrl("/book-a-table"), lastModified: updated("/book-a-table"), changeFrequency: "weekly", priority: .95},
-    {url: absoluteUrl("/restaurant"), lastModified: updated("/restaurant"), changeFrequency: "monthly", priority: .9},
-    {url: absoluteUrl("/hall"), lastModified: updated("/hall"), changeFrequency: "monthly", priority: .9},
+    {url: absoluteUrl("/restaurant"), lastModified: updated("/restaurant"), changeFrequency: "monthly", priority: .9, images: ["/Store/1.jpeg", "/Store/4.jpeg", "/Store/6.jpeg", "/Store/10.jpeg"].map(absoluteUrl)},
+    {url: absoluteUrl("/hall"), lastModified: updated("/hall"), changeFrequency: "monthly", priority: .9, images: ["/hall/private-event-gathering.png", "/hall/theatre-layout.png", "/hall/room-layout.png"].map(absoluteUrl)},
     {url: absoluteUrl("/careers"), lastModified: updated("/careers"), changeFrequency: "weekly", priority: .7},
     {url: absoluteUrl("/story"), lastModified: updated("/story"), changeFrequency: "monthly", priority: .75},
     {url: absoluteUrl("/story/calicut"), lastModified: updated("/story/calicut"), changeFrequency: "yearly", priority: .6},

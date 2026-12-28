@@ -7,15 +7,15 @@ import { Reveal } from "../components/reveal";
 import {OpeningHours} from "../components/opening-hours";
 import {getRestaurantSchedule} from "../lib/schedule-store";
 import { formatPrice } from "../lib/menu";
-import { absoluteUrl, site } from "../lib/site";
+import { breadcrumbSchema, site } from "../lib/site";
 import {getMarketingPage, getMarketingPageMetadata, getPageSection, portableTextToPlainText} from "@/sanity/lib/pages";
 import {getMenuContent} from "@/sanity/lib/menu";
 import {foodOfMalabarContent, ourRestaurantsContent} from "../lib/brand-content";
 
 const fallbackMetadata: Metadata = {
-  title: "Indian Restaurant in Holytown, Motherwell",
+  title: "Indian Restaurant in Holytown: Hours & Location",
   description:
-    "Indian tandoor cooking, curries, biriyani, Malabar coastal dishes and warm hospitality at Malabar Coast Cuisine & Bar in Holytown.",
+    "Visit Malabar Coast at 33 Main Street, Holytown, near Motherwell. See opening hours, directions and our dining room, then book a table online.",
   alternates: { canonical: "/restaurant" },
   openGraph: {
     type: "website",
@@ -45,19 +45,11 @@ export function generateMetadata() {
   return getMarketingPageMetadata("restaurant", "/restaurant", fallbackMetadata);
 }
 
-const breadcrumbSchema = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-    { "@type": "ListItem", position: 2, name: "Restaurant", item: absoluteUrl("/restaurant") },
-  ],
-};
-
 const signatures = [
   {
     id: "malabar-coast-signature-konju-coconut-fry",
     image: "/menu/calicut-pepper-prawns.png",
+    alt: "Black pepper tiger prawns with curry leaf and charred lime",
     eyebrow: "From the coast",
     title: "Pepper, coconut, sea.",
     copy: "Seafood cooked with curry leaf, kokum and the deep warmth of Malabar black pepper.",
@@ -65,6 +57,7 @@ const signatures = [
   {
     id: "malabar-coast-signature-aattirachi-kurumulak",
     image: "/menu/cape-malay-lamb.png",
+    alt: "Pepper-spiced lamb with flaky porotta",
     eyebrow: "From the fire",
     title: "Spice with patience.",
     copy: "Slow braises, toasted masala and smoke, layered for depth, never heat for its own sake.",
@@ -72,6 +65,7 @@ const signatures = [
   {
     id: "desserts-gulab-jamun",
     image: "/menu/gulab-jamun.png",
+    alt: "Gulab jamun in cardamom and saffron syrup",
     eyebrow: "To finish",
     title: "A sweet crossing.",
     copy: "Soft gulab jamun in fragrant cardamom and saffron syrup for a warm finish.",
@@ -90,7 +84,7 @@ export default async function RestaurantPage() {
   const restaurantGallery = gallerySection?.gallery && gallerySection.gallery.length >= 4 ? gallerySection.gallery : fallbackRestaurantGallery;
   return (
     <main className="editorialPage restaurantPage">
-      <JsonLd data={breadcrumbSchema} />
+      <JsonLd data={breadcrumbSchema(["Restaurant", "/restaurant"])} />
       <section className="restaurantHero" aria-labelledby="restaurant-title">
         <Image
           src={cmsPage?.heroImage?.url || "/Store/6.jpeg"}
@@ -101,8 +95,7 @@ export default async function RestaurantPage() {
         />
         <div className="editorialHeroShade" />
         <div className="restaurantHeroCopy">
-          <p>{cmsPage?.eyebrow || "Our restaurant · Holytown"}</p>
-          <h1 id="restaurant-title">{cmsPage?.heroHeading ? <span>{cmsPage.heroHeading}</span> : <><span>Let us take you</span><span>to the coast.</span></>}</h1>
+          <h1 id="restaurant-title"><span className="heroTopic">{cmsPage?.eyebrow || "Indian restaurant & bar · Holytown, near Motherwell"}</span>{cmsPage?.heroHeading ? <span>{cmsPage.heroHeading}</span> : <><span>Let us take you</span><span>to the coast.</span></>}</h1>
         </div>
         <div className="heroChapterMark"><span>33 Main Street</span><i /><span>Holytown · ML1 4TH</span></div>
       </section>
@@ -194,7 +187,7 @@ export default async function RestaurantPage() {
           {signatures.map((signature, index) => (
             <Reveal className="signatureCard" delay={index * 70} key={signature.id}>
               <div className="signatureImage">
-                <Image src={signature.image} alt="" fill sizes="(max-width: 760px) 100vw, 33vw" />
+                <Image src={signature.image} alt={signature.alt} fill sizes="(max-width: 760px) 100vw, 33vw" />
               </div>
               <span>{signature.eyebrow}</span>
               <h3>{signature.title}</h3>
@@ -244,6 +237,7 @@ export default async function RestaurantPage() {
           <Reveal as="strong" delay={140}>This is more than dining. This is Malabar Coast.</Reveal>
           <Reveal className="bridgeLinks" delay={180}>
             <Link href="/story">Read our story <span>→</span></Link>
+            <Link href="/story/calicut">Calicut, the first spice port <span>→</span></Link>
             <Link href="/menu">View the menu <span>↗</span></Link>
           </Reveal>
         </div>
@@ -259,6 +253,7 @@ export default async function RestaurantPage() {
             <span>Holytown, Scotland</span>
             <span>ML1 4TH</span>
           </address>
+          <p className="locationNote">Holytown is just north of Motherwell and east of Bellshill in North Lanarkshire. Find us on Main Street for lunch or dinner, to collect a takeaway, or for a private event in our hall.</p>
           <div className="locationCoordinates"><span>{site.geo.latitude.toFixed(4)}° N</span><i /><span>{Math.abs(site.geo.longitude).toFixed(4)}° W</span></div>
           <div className="locationActions">
             <a href={site.maps.directionsUrl} target="_blank" rel="noreferrer">Get directions <span>↗</span></a>

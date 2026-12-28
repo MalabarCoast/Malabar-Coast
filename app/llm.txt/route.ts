@@ -1,8 +1,4 @@
-import { llmsText } from "../lib/agent-content";
+import {GET} from "../llms.txt/route";
 
-export function GET() {
-  return new Response(llmsText(), {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" },
-  });
-}
-
+export const dynamic = "force-dynamic";
+export {GET};

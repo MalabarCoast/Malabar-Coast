@@ -112,7 +112,7 @@ export function SiteHeader({settings}: {settings: SiteSettings}) {
         </div>
 
         <Link className="brand" href="/" aria-label={`${settings.restaurantName} home`} onClick={handleBrandClick}>
-          <Image src="/malabar.png" alt={settings.logo.alt} width={2384} height={2403} priority />
+          <Image src="/malabar.png" alt={settings.logo.alt} width={2384} height={2403} sizes="60px" priority />
         </Link>
 
         <div className="headerActions">
@@ -163,7 +163,7 @@ export function SiteHeader({settings}: {settings: SiteSettings}) {
           </div>
           <nav aria-label="Menu">
             {settings.primaryNavigation.filter((link) => !["/menu", "/book-a-table", "/hall"].includes(link.href)).map((link, index) => (
-              <Link href={link.href} key={`${link.href}-${link.label}`} target={link.openInNewTab ? "_blank" : undefined} rel={link.openInNewTab ? "noreferrer" : undefined} onClick={() => setMenuOpenedOnPath(null)}>
+              <Link href={link.href} key={`${link.href}-${link.label}`} target={link.openInNewTab ? "_blank" : undefined} rel={link.href === "/checkout" ? "nofollow" : link.openInNewTab ? "noreferrer" : undefined} onClick={() => setMenuOpenedOnPath(null)}>
                 <span className="menuNavIndex">{String(index + 1).padStart(2, "0")}</span>
                 <span className="menuNavCopy"><strong>{link.label}</strong><small>{link.description || fallbackNavigationDescriptions[link.href] || "Explore Malabar Coast"}</small></span>
                 <span className="menuNavArrow" aria-hidden="true">↗</span>

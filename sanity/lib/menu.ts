@@ -1,4 +1,4 @@
-import {drinkCategorySlugs, drinkPriceLabel, formatMenuItemName, getMenuItem, menuCategories, menuItems, type DietaryStatus, type MenuCategory, type MenuItem} from "@/app/lib/menu";
+import {drinkCategorySlugs, drinkPriceLabel, formatMenuItemName, getMenuItem, menuCategories, menuItems, orderableDrinkCategorySlugs, type DietaryStatus, type MenuCategory, type MenuItem} from "@/app/lib/menu";
 import {getSanityClient} from "./client";
 import {checkoutMenuItemQuery, menuContentQuery} from "./queries";
 
@@ -45,7 +45,7 @@ export type MenuPageContent = {
 };
 
 const fallbackMenuPage: MenuPageContent = {
-  eyebrow: "India's port kitchens · Coast to coast",
+  eyebrow: "Indian food menu",
   headingLineOne: "Six ports.",
   headingLineTwo: "One table.",
   introduction: "Follow the sea route from Kerala's Kochi and Kozhikode to Mangaluru, Mumbai, Surat and Chennai, paired with real dishes served at Malabar Coast.",
@@ -54,7 +54,7 @@ const fallbackMenuPage: MenuPageContent = {
   manifestHeading: "What we carry to the table.",
   manifestIntroduction: "The current Malabar Coast menu, prepared for sharing and available to order online where shown.",
   dietaryNotice: "D means dairy, N means nuts and G means gluten. Only the restaurant-supplied markers are shown. Please tell the team about all allergies before ordering because recipes can change and cross-contact may occur.",
-  alcoholNotice: "Drink prices are not published online. Please ask the coastal crew for current soft drink, hot drink, mixer and bar prices. Drinks are not available through online ordering.",
+  alcoholNotice: "Prices are shown for drinks you can order online. Please ask the coastal crew for all other drink and bar prices. Alcoholic drinks are not available through online ordering.",
   menuInterludes: [
     {afterCategory: "beef", image: {url: "/food/chicken-chasni.png", alt: "Creamy chicken chasni served at Malabar Coast"}, eyebrow: "From the curry pot", title: "Creamy, bright and gently tangy."},
     {afterCategory: "rice", image: {url: "/food/Meen Moilee.jpeg", alt: "Meen Moilee fish curry served at Malabar Coast"}, eyebrow: "From the coast", title: "Coconut, curry leaf and a gentler tide."},
@@ -95,6 +95,11 @@ export function normaliseItem(raw: RawMenuItem): MenuItem | null {
         : raw.dietaryStatus ?? fallback?.dietaryStatus ?? "nonVegetarian";
   const candidatePrice = raw.pricePence;
   const pricePence = !isAlcoholic && typeof candidatePrice === "number" && Number.isSafeInteger(candidatePrice) && candidatePrice > 0 ? candidatePrice : null;
+  const canSellOnline = !isAlcoholic && pricePence !== null && (!isDrink || orderableDrinkCategorySlugs.has(raw.category));
+  // Food is orderable unless staff switch it off. Drinks stay off until staff switch them on.
+  const onlineOrdering = canSellOnline && (isDrink ? raw.onlineOrdering === true : raw.onlineOrdering ?? fallback?.onlineOrdering ?? true);
+  // Nobody should have to add a drink to the basket to find out what it costs.
+  const hideDrinkPrice = !onlineOrdering && !(canSellOnline && raw.hidePrice === false);
   const allergens = Array.isArray(raw.allergens) ? raw.allergens : fallback?.allergens ?? [];
   const allergenReviewStatus = raw.allergenReviewStatus
     ?? (raw.dietaryReviewStatus === "confirmed" && allergens.length ? "confirmed" : fallback?.allergenReviewStatus)
@@ -107,7 +112,7 @@ export function normaliseItem(raw: RawMenuItem): MenuItem | null {
     subheading: raw.subheading ?? fallback?.subheading,
     pricePence,
     priceLabel: isDrink ? drinkPriceLabel : raw.priceLabel ?? fallback?.priceLabel,
-    hidePrice: isDrink || (raw.hidePrice ?? fallback?.hidePrice ?? false),
+    hidePrice: isDrink ? hideDrinkPrice : raw.hidePrice ?? fallback?.hidePrice ?? false,
     isAlcoholic,
     dietaryStatus,
     dietaryReviewStatus: raw.dietaryReviewStatus ?? fallback?.dietaryReviewStatus ?? "needs-review",
@@ -117,7 +122,7 @@ export function normaliseItem(raw: RawMenuItem): MenuItem | null {
     allergenNotes: raw.allergenNotes ?? fallback?.allergenNotes,
     spice: ((raw.spiceLevel || raw.spice || fallback?.spice || "None").replace(/^./, (character) => character.toUpperCase())) as MenuItem["spice"],
     available: raw.available ?? fallback?.available ?? true,
-    onlineOrdering: !isDrink && !isAlcoholic && pricePence !== null && (raw.onlineOrdering ?? fallback?.onlineOrdering ?? true),
+    onlineOrdering,
     featured: raw.featured ?? fallback?.featured ?? false,
     displayOrder: raw.displayOrder ?? fallback?.displayOrder ?? 0,
   };
@@ -152,6 +157,10 @@ export async function getMenuContent() {
     const page = legacyKeralaJourney
       ? {...fallbackMenuPage, seo: {...fallbackMenuPage.seo, ...cmsPage.seo}}
       : {...fallbackMenuPage, ...cmsPage};
+    // The seeded line never said this was the menu. Keep any wording an editor has chosen since.
+    if (/^India[’']s port kitchens · Coast to coast$/.test(page.eyebrow)) page.eyebrow = fallbackMenuPage.eyebrow;
+    // The seeded note says no drink can be ordered online, which staff can now change per drink.
+    if (/^Drink prices are not published online\. .* Drinks are not available through online ordering\.$/.test(page.alcoholNotice)) page.alcoholNotice = fallbackMenuPage.alcoholNotice;
     const voyageStops = (page.voyageStops || fallbackMenuPage.voyageStops).map((stop) => stop.itemId === "chicken-indian-garlic-chilli-chicken"
       ? fallbackMenuPage.voyageStops.find((fallback) => fallback.itemId === "chicken-chicken-chasni")!
       : stop);

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import "./menu.css";
 import { JsonLd } from "../components/json-ld";
-import { absoluteUrl, pageLastUpdated } from "../lib/site";
+import { absoluteUrl, breadcrumbSchema, pageLastUpdated, site } from "../lib/site";
+import {sharingImageUrl} from "@/sanity/lib/links";
 import { getMenuContent } from "@/sanity/lib/menu";
 
 const fallbackMetadata: Metadata = {
@@ -11,10 +12,12 @@ const fallbackMetadata: Metadata = {
   alternates: { canonical: "/menu" },
   openGraph: {
     type: "website",
+    siteName: site.name,
+    locale: "en_GB",
     url: "/menu",
     title: "Indian Menu | Malabar Coast Holytown",
     description: "Tandoor dishes, curries, biriyani, Malabar seafood and vegetarian choices with current food prices and clear dietary-review notices.",
-    images: ["/og/menu.png"],
+    images: ["/og/menu.jpg"],
   },
 };
 
@@ -23,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // The original seeded metadata predates online ordering. Preserve subsequent custom copy.
   const title = page.seo?.title && page.seo.title !== "Indian Cuisine & Bar Menu in Holytown" ? page.seo.title : fallbackMetadata.title;
   const description = page.seo?.description && page.seo.description !== "Explore tandoori chicken, chicken tikka, biriyani, curries, vegetarian dishes, Malabar coastal specialities and desserts at Malabar Coast." ? page.seo.description : fallbackMetadata.description;
-  const image = page.seo?.image?.url;
+  const image = page.seo?.image?.url && sharingImageUrl(page.seo.image.url);
   return {
     ...fallbackMetadata,
     title,
@@ -33,20 +36,11 @@ export async function generateMetadata(): Promise<Metadata> {
       ...fallbackMetadata.openGraph,
       title: typeof title === "string" ? title : undefined,
       description: typeof description === "string" ? description : undefined,
-      images: page.seo?.image?.url ? [{url: page.seo.image.url, alt: page.seo.image.alt || "Malabar Coast menu"}] : fallbackMetadata.openGraph?.images,
+      images: image ? [{url: image, alt: page.seo?.image?.alt || "Malabar Coast menu"}] : fallbackMetadata.openGraph?.images,
     },
-    twitter: {card: "summary_large_image", title: typeof title === "string" ? title : undefined, description: description || undefined, images: [image || "/og/menu.png"]},
+    twitter: {card: "summary_large_image", title: typeof title === "string" ? title : undefined, description: description || undefined, images: [image || "/og/menu.jpg"]},
   };
 }
-
-const breadcrumbSchema = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-    { "@type": "ListItem", position: 2, name: "Menu", item: absoluteUrl("/menu") },
-  ],
-};
 
 export default async function MenuLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const {categories, items} = await getMenuContent();
@@ -80,7 +74,7 @@ export default async function MenuLayout({ children }: Readonly<{ children: Reac
   };
   return (
     <>
-      <JsonLd data={[menuSchema, breadcrumbSchema]} />
+      <JsonLd data={[menuSchema, breadcrumbSchema(["Menu", "/menu"])]} />
       {children}
     </>
   );

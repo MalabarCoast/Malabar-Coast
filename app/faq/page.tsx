@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./faq.css";
 import { JsonLd } from "../components/json-ld";
-import { absoluteUrl, formatPublicDate, pageLastUpdated } from "../lib/site";
+import { absoluteUrl, breadcrumbSchema, formatPublicDate, pageLastUpdated } from "../lib/site";
 import {getFaqItems} from "@/sanity/lib/faq";
 import {getMarketingPage, getMarketingPageMetadata, getPageSection, portableTextToPlainText} from "@/sanity/lib/pages";
 
 const fallbackMetadata: Metadata = {
-  title: "Restaurant FAQs",
+  title: "FAQs: Menu, Allergens, Booking & Delivery",
   description:
-    "Answers about Malabar Coast in Holytown, including tandoor cooking, curries, the licensed bar, The Kerala Suite, ordering, delivery, dietary choices and allergens.",
+    "Answers about Malabar Coast in Holytown: opening days, collection and delivery, vegan, vegetarian and gluten-free choices, allergens and hall hire.",
   alternates: { canonical: "/faq" },
   openGraph: {
     type: "website",
@@ -23,15 +23,6 @@ const fallbackMetadata: Metadata = {
 export function generateMetadata() {
   return getMarketingPageMetadata("faq", "/faq", fallbackMetadata);
 }
-
-const breadcrumbSchema = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-    { "@type": "ListItem", position: 2, name: "Restaurant FAQs", item: absoluteUrl("/faq") },
-  ],
-};
 
 export default async function FaqPage() {
   const [faqItems, page] = await Promise.all([getFaqItems(), getMarketingPage("faq")]);
@@ -56,10 +47,9 @@ export default async function FaqPage() {
   };
   return (
     <main className="faqPage">
-      <JsonLd data={[faqSchema, breadcrumbSchema]} />
+      <JsonLd data={[faqSchema, breadcrumbSchema(["Restaurant FAQs", "/faq"])]} />
       <header className="faqHero">
-        <p>{page?.eyebrow || "Good to know · Clear answers"}</p>
-        <h1 aria-label={page?.heroHeading || "Before you come ashore."}><span>{page?.heroHeading || "Before you"}</span>{!page?.heroHeading && <span>come ashore.</span>}</h1>
+        <h1><span className="heroTopic">{page?.eyebrow || "Restaurant FAQs · Malabar Coast, Holytown"}</span><span>{page?.heroHeading || "Before you"}</span>{!page?.heroHeading && <span>come ashore.</span>}</h1>
         <div>
           <p>
             {page?.heroText || "Direct answers about tandoor dishes, curries, the licensed bar, The Kerala Suite, dietary choices, location and ordering at Malabar Coast in Holytown."}

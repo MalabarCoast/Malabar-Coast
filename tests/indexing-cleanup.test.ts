@@ -5,7 +5,15 @@ import {NextRequest} from "next/server";
 import proxy from "../proxy";
 import robots from "../app/robots";
 import {isPublicCareer, type CareerOpportunity} from "../app/lib/careers";
-import {sanitisePublicLink} from "../sanity/lib/links";
+import {backgroundImageUrl, sanitisePublicLink, sharingImageUrl} from "../sanity/lib/links";
+import {withoutSeededCopy, type MarketingPage} from "../sanity/lib/pages";
+import {fallbackSiteSettings} from "../sanity/lib/site";
+import {breadcrumbSchema, metaDescription, site} from "../app/lib/site";
+import {llmsText} from "../app/lib/agent-content";
+import {cartCatalogue} from "../app/lib/cart-state";
+import {menuItems} from "../app/lib/menu";
+import {supabaseServerRequest} from "../app/lib/supabase/server";
+import {getActiveDailySpecials} from "../sanity/lib/daily-specials";
 import {evaluate, parse} from "groq-js";
 import {publicPageIndexQuery} from "../sanity/lib/queries";
 import {continuousServicePeriods, defaultRestaurantSchedule} from "../app/lib/restaurant-schedule";
@@ -39,7 +47,10 @@ test("obsolete WordPress and WooCommerce requests return 410 Gone", () => {
   const wordpress = proxy(new NextRequest("https://www.malabarcoast.co.uk/wp-includes/js/wp-emoji-release.min.js?ver=7.1"));
   const wooCommerce = proxy(new NextRequest("https://www.malabarcoast.co.uk/?wc-ajax=%25%25endpoint%25%25"));
 
-  for (const response of [wordpress, wooCommerce]) {
+  const others = ["/wp-json", "/wp-json/wp/v2/posts", "/xmlrpc.php", "/feed", "/comments/feed"]
+    .map((path) => proxy(new NextRequest(`https://www.malabarcoast.co.uk${path}`)));
+
+  for (const response of [wordpress, wooCommerce, ...others]) {
     assert.equal(response.status, 410);
     assert.match(response.headers.get("x-robots-tag") || "", /noindex/);
   }
@@ -92,4 +103,99 @@ test("CMS indexing projection carries editor noindex choices and latest catalogu
   assert.equal(result.marketing[0].noIndex, true);
   assert.equal(result.menu.noIndex, true);
   assert.equal(result.menuChangedAt, "2026-12-20T12:00:00Z");
+});
+
+test("seeded CMS copy gives way to the page's own search copy but an editor's wording never does", () => {
+  const page = (seo: MarketingPage["seo"], eyebrow: string) => ({pageKey: "restaurant", title: "Restaurant", eyebrow, seo}) as MarketingPage;
+  const seeded = withoutSeededCopy(page({title: "Restaurant in Holytown", description: "Coastal South Indian cooking and warm hospitality at Malabar Coast in Holytown."}, "Our restaurant · Holytown"));
+  assert.equal(seeded.eyebrow, undefined);
+  assert.equal(seeded.seo?.title, undefined);
+  assert.equal(seeded.seo?.description, undefined);
+
+  const edited = withoutSeededCopy(page({title: "Our own title", description: "Our own description", noIndex: true}, "Our own line"));
+  assert.equal(edited.eyebrow, "Our own line");
+  assert.deepEqual(edited.seo, {title: "Our own title", description: "Our own description", noIndex: true});
+});
+
+test("share images are requested at card size without cropping square artwork", () => {
+  const logo = new URL(sharingImageUrl("https://cdn.sanity.io/images/p/production/abc-2384x2403.png"));
+  assert.deepEqual([logo.searchParams.get("w"), logo.searchParams.get("h"), logo.searchParams.get("fit")], ["1200", "630", "fill"]);
+  const photo = new URL(sharingImageUrl("https://cdn.sanity.io/images/p/production/abc-1672x941.jpg"));
+  assert.equal(photo.searchParams.get("fit"), "crop");
+  assert.equal(sharingImageUrl("/og/home.jpg"), "/og/home.jpg");
+  assert.equal(sharingImageUrl("https://example.com/a-10x10.png"), "https://example.com/a-10x10.png");
+  assert.equal(backgroundImageUrl("https://cdn.sanity.io/images/p/production/abc-1672x941.png", 1920), "https://cdn.sanity.io/images/p/production/abc-1672x941.png?w=1920&fit=max&auto=format&q=78");
+  assert.equal(backgroundImageUrl("/christmas/hero.png", 1920), "/christmas/hero.png");
+});
+
+test("descriptions stop at a whole word and breadcrumbs use absolute addresses", () => {
+  const long = metaDescription("Prepare South Indian dishes for lunch and dinner service. ".repeat(6));
+  assert.ok(long.length <= 155);
+  assert.match(long, /[a-z]…$/);
+  assert.equal(metaDescription("Short  copy."), "Short copy.");
+  const trail = breadcrumbSchema(["Careers", "/careers"], ["Chef", "/careers/chef"]);
+  assert.deepEqual(trail.itemListElement.map((item) => [item.position, item.name, item.item]), [
+    [1, "Home", `${site.url}/`], [2, "Careers", `${site.url}/careers`], [3, "Chef", `${site.url}/careers/chef`],
+  ]);
+});
+
+test("the assistant text states the telephone, hours and answers held in the CMS", () => {
+  const faqItems = [{id: "hours", category: "Visit", question: "Are you open on Monday?", answer: "Usually closed."}];
+  const text = llmsText({settings: {...fallbackSiteSettings, phone: "01234 567890"}, schedule: defaultRestaurantSchedule, faqItems});
+  assert.match(text, /Telephone: 01234 567890/);
+  assert.match(text, /## Opening hours[\s\S]*- Monday: /);
+  assert.match(text, /### Are you open on Monday\?\n\nUsually closed\./);
+  assert.match(llmsText({settings: fallbackSiteSettings, schedule: null, faqItems}), /Telephone: not published on this site/);
+});
+
+test("the browser basket catalogue carries orderable dishes only", () => {
+  const catalogue = cartCatalogue(menuItems);
+  assert.ok(catalogue.length > 0 && catalogue.length < menuItems.length);
+  assert.ok(catalogue.every((item) => item.available && item.onlineOrdering && item.pricePence !== null));
+  assert.deepEqual(Object.keys(catalogue[0]).sort(), ["available", "description", "id", "name", "onlineOrdering", "pricePence"]);
+});
+
+test("a brief database failure is retried once for reads and never for writes", async () => {
+  const original = {fetch: globalThis.fetch, url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SECRET_KEY};
+  process.env.SUPABASE_URL = "https://database.test";
+  process.env.SUPABASE_SECRET_KEY = "test-only";
+  let calls = 0;
+  const failFirst = (failure: () => Response) => {
+    calls = 0;
+    globalThis.fetch = async () => (++calls === 1 ? failure() : Response.json([]));
+  };
+  try {
+    failFirst(() => new Response("", {status: 503}));
+    await supabaseServerRequest("careers");
+    assert.equal(calls, 2);
+
+    failFirst(() => { throw new TypeError("fetch failed"); });
+    await supabaseServerRequest("careers");
+    assert.equal(calls, 2);
+
+    const timeout = () => { throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); };
+    failFirst(timeout);
+    await supabaseServerRequest("careers");
+    assert.equal(calls, 2);
+
+    for (const failure of [() => new Response("{}", {status: 503}), () => { throw new TypeError("fetch failed"); }, timeout]) {
+      failFirst(failure);
+      await assert.rejects(supabaseServerRequest("rpc/create_booking", {method: "POST", body: "{}"}));
+      assert.equal(calls, 1);
+    }
+
+    calls = 0;
+    globalThis.fetch = async () => { calls += 1; return new Response("{}", {status: 503}); };
+    await assert.rejects(supabaseServerRequest("careers"));
+    assert.equal(calls, 2);
+
+    // The home and offers pages use this, so an unavailable calendar must not reach them.
+    globalThis.fetch = async () => timeout();
+    assert.deepEqual(await getActiveDailySpecials(), []);
+  } finally {
+    globalThis.fetch = original.fetch;
+    for (const [name, value] of [["SUPABASE_URL", original.url], ["SUPABASE_SECRET_KEY", original.key]] as const) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+  }
 });

@@ -14,6 +14,8 @@ import { absoluteUrl, site } from "./lib/site";
 import { getMenuContent } from "@/sanity/lib/menu";
 import { getSiteSettings } from "@/sanity/lib/site";
 import {getRestaurantSchedule} from "./lib/schedule-store";
+import {cartCatalogue} from "./lib/cart-state";
+import {sharingImageUrl} from "@/sanity/lib/links";
 import {dayNames, continuousServicePeriods, type RestaurantSchedule} from "./lib/restaurant-schedule";
 
 const fallbackMetadata: Metadata = {
@@ -64,6 +66,7 @@ const fallbackMetadata: Metadata = {
   },
   icons: {
     icon: [
+      {url: "/favicon.ico", sizes: "48x48"},
       {url: "/icon-192.png", type: "image/png", sizes: "192x192"},
       {url: "/icon-512.png", type: "image/png", sizes: "512x512"},
     ],
@@ -78,7 +81,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const seo = settings.defaultSeo;
   const title = "Malabar Coast | Indian Restaurant in Holytown, Motherwell";
   const description = seo?.description || settings.description || site.description;
-  const image = seo?.image?.url || "/og/home.jpg";
+  const image = seo?.image?.url ? sharingImageUrl(seo.image.url) : "/og/home.jpg";
   return {
     ...fallbackMetadata,
     metadataBase: new URL(site.url),
@@ -170,7 +173,9 @@ function globalSchema(settings: Awaited<ReturnType<typeof getSiteSettings>>, sch
         {"@type": "ReserveAction", target: {"@type": "EntryPoint", urlTemplate: absoluteUrl("/book-a-table")}},
         {"@type": "OrderAction", target: {"@type": "EntryPoint", urlTemplate: absoluteUrl("/takeaway")}},
       ],
-      hasMap: settings.mapUrl,
+      hasMap: site.maps.placeUrl,
+      foundingDate: settings.establishedDate || undefined,
+      currenciesAccepted: "GBP",
       address: {
         "@type": "PostalAddress",
         ...address,
@@ -215,12 +220,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     return null;
   })]);
   return (
-    <html lang="en">
+    <html lang="en-GB">
       <body>
         <JsonLd data={globalSchema(siteSettings, schedule)} />
         <PwaRegistration />
         <SmoothScroll />
-        <CartProvider catalogue={currentMenuItems}>
+        <CartProvider catalogue={cartCatalogue(currentMenuItems)}>
           <SiteHeader settings={siteSettings} />
           {children}
           <SiteFooter settings={siteSettings} />
